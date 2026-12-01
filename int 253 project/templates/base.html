@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MineGuard AI - Smart Governance & Compliance System for Coal Mines{% endblock %}</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⛏️</text></svg>">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        coal: {
+                            900: '#0c0f14',
+                            800: '#141923',
+                            700: '#1e2638',
+                            600: '#2a364f',
+                        },
+                        ambermine: '#f59e0b',
+                        hazard: '#ef4444',
+                        safegreen: '#10b981',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .glow-red { box-shadow: 0 0 18px rgba(239, 68, 68, 0.45); }
+        .glow-green { box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+        .glow-amber { box-shadow: 0 0 18px rgba(245, 158, 11, 0.35); }
+        .bg-grid {
+            background-size: 32px 32px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .animate-pulse-fast { animation: pulse-fast 1s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    </style>
+</head>
+<body class="h-full flex flex-col bg-slate-950 font-sans antialiased text-slate-200">
+
+    <!-- Top Emergency Announcement Bar (shown if active emergency exists) -->
+    {% if global_active_emergencies_count > 0 %}
+    <div class="bg-red-600 text-white px-4 py-2 text-sm font-semibold flex items-center justify-between animate-pulse">
+        <div class="flex items-center space-x-3">
+            <span class="flex h-3 w-3 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+            </span>
+            <span class="tracking-wide uppercase font-bold">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> CRITICAL STATUTORY EMERGENCY: {{ global_active_emergencies_count }} ACTIVE EVACUATION ALERTS
+            </span>
+            <span class="hidden md:inline text-red-100 font-normal">
+                | DGMS Directorate Alert Dispatched &bull; Automated Power Cut-off Engaged
+            </span>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button id="sirenSoundBtn" onclick="toggleEmergencySiren()" class="bg-red-800 hover:bg-red-700 text-white px-2.5 py-1 rounded text-xs font-bold uppercase transition flex items-center space-x-1 border border-red-500">
+                <i class="fa-solid fa-volume-high" id="sirenIcon"></i>
+                <span id="sirenText">Play Siren</span>
+            </button>
+            <a href="{% url 'emergency_incidents' %}" class="bg-white text-red-700 px-3 py-1 rounded text-xs font-bold uppercase tracking-wider hover:bg-red-50 transition shadow">
+                Evacuation Center &rarr;
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Navigation Bar -->
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand -->
+                <div class="flex items-center space-x-3">
+                    <a href="{% url 'dashboard' %}" class="flex items-center space-x-3 group">
+                        <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-amber-500/20 group-hover:scale-105 transition">
+                            <i class="fa-solid fa-helmet-safety"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-extrabold text-lg text-white tracking-tight">MineGuard<span class="text-amber-400">AI</span></span>
+                                <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase">CMR 2017</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 font-medium tracking-wide">Coal Mine Smart Governance & Compliance</p>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Simplified Navigation Links (5 Core Tabs + Dropdown) -->
+                <nav class="hidden lg:flex items-center space-x-1 text-sm font-medium">
+                    <a href="{% url 'dashboard' %}" class="px-3.5 py-2 rounded-lg hover:bg-slate-800 hover:text-white transition {% if request.resolver_match.url_name == 'dashboard' %}bg-slate-800 text-amber-400 font-bold border-b-2 border-amber-400{% else %}text-slate-300{% endif %}">
+                        <i class="fa-solid fa-chart-pie mr-1.5 text-xs"></i> Dashboard
+                    </a>
+                    <a href="{% url 'ai_predict' %}" class="px-3.5 py-2 rounded-lg hover:bg-slate-800 hover:text-white transition {% if request.resolver_match.url_name == 'ai_predict' %}bg-slate-800 text-amber-400 font-bold border-b-2 border-amber-400{% else %}text-slate-300{% endif %}">
+                        <i class="fa-solid fa-brain mr-1.5 text-xs text-purple-400"></i> AI Hazard Lab
+                    </a>
+                    <a href="{% url 'ai_vision_inspection' %}" class="px-3.5 py-2 rounded-lg hover:bg-slate-800 hover:text-white transition {% if request.resolver_match.url_name == 'ai_vision_inspection' %}bg-slate-800 text-amber-400 font-bold border-b-2 border-amber-400{% else %}text-slate-300{% endif %}">
+                        <i class="fa-solid fa-eye mr-1.5 text-xs text-cyan-400"></i> AI Camera (PPE)
+                    </a>
+                    <a href="{% url 'compliance_violations' %}" class="px-3.5 py-2 rounded-lg hover:bg-slate-800 hover:text-white transition relative {% if request.resolver_match.url_name == 'compliance_violations' %}bg-slate-800 text-amber-400 font-bold border-b-2 border-amber-400{% else %}text-slate-300{% endif %}">
+                        <i class="fa-solid fa-scale-balanced mr-1.5 text-xs text-red-400"></i> Safety Violations
+                        {% if global_active_violations_count > 0 %}
+                        <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-500/20 text-red-400 border border-red-500/40">
+                            {{ global_active_violations_count }}
+                        </span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'statutory_audits' %}" class="px-3.5 py-2 rounded-lg hover:bg-slate-800 hover:text-white transition {% if request.resolver_match.url_name == 'statutory_audits' %}bg-slate-800 text-amber-400 font-bold border-b-2 border-amber-400{% else %}text-slate-300{% endif %}">
+                        <i class="fa-solid fa-file-contract mr-1.5 text-xs text-emerald-400"></i> Audits & Reports
+                    </a>
+
+                    <!-- More Modules Dropdown -->
+                    <div class="relative group">
+                        <button class="px-3 py-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition flex items-center space-x-1 text-xs font-semibold">
+                            <span>More Tools</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] ml-1"></i>
+                        </button>
+                        <div class="absolute right-0 mt-1 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-2 hidden group-hover:block z-50">
+                            <a href="{% url 'telemetry_live' %}" class="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-amber-400">
+                                <i class="fa-solid fa-satellite-dish w-4 text-slate-400 mr-2"></i> Live Telemetry Grid
+                            </a>
+                            <a href="{% url 'mine_map' %}" class="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-amber-400">
+                                <i class="fa-solid fa-map-location-dot w-4 text-slate-400 mr-2"></i> 2D Underground Map
+                            </a>
+                            <a href="{% url 'emergency_incidents' %}" class="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-red-400">
+                                <i class="fa-solid fa-bell w-4 text-red-400 mr-2"></i> Evacuation & Siren
+                            </a>
+                            <a href="{% url 'worker_roster' %}" class="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-cyan-400">
+                                <i class="fa-solid fa-users-gear w-4 text-slate-400 mr-2"></i> Worker Health (PME)
+                            </a>
+                            <a href="{% url 'esg_dashboard' %}" class="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-emerald-400">
+                                <i class="fa-solid fa-seedling w-4 text-emerald-400 mr-2"></i> ESG Environment
+                            </a>
+                        </div>
+                    </div>
+                </nav>
+
+                <!-- Right Utilities -->
+                <div class="flex items-center space-x-3">
+                    <a href="{% url 'seed_demo' %}" title="Re-seed realistic sample data" class="hidden sm:inline-flex items-center text-xs text-slate-400 hover:text-amber-400 bg-slate-800/80 hover:bg-slate-800 px-2.5 py-1.5 rounded border border-slate-700 transition">
+                        <i class="fa-solid fa-rotate mr-1.5 text-amber-400"></i> Seed Demo Data
+                    </a>
+                    {% if user.is_authenticated %}
+                        <div class="flex items-center space-x-2 pl-2 border-l border-slate-800">
+                            <span class="text-xs text-slate-300 hidden md:inline font-medium">
+                                <i class="fa-solid fa-user-shield text-amber-400 mr-1"></i> {{ user.first_name|default:user.username }}
+                            </span>
+                            <a href="{% url 'logout' %}" class="text-xs text-slate-400 hover:text-red-400 transition" title="Logout">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                            </a>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded transition shadow">
+                            <i class="fa-solid fa-lock mr-1"></i> Sign In
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Django Messages Banner -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+        {% for message in messages %}
+        <div class="p-3 mb-2 rounded-lg text-sm flex items-center justify-between {% if message.tags == 'error' %}bg-red-950 border border-red-800 text-red-200{% elif message.tags == 'success' %}bg-emerald-950 border border-emerald-800 text-emerald-200{% else %}bg-amber-950 border border-amber-800 text-amber-200{% endif %}">
+            <div class="flex items-center space-x-2">
+                <i class="{% if message.tags == 'error' %}fa-solid fa-circle-xmark text-red-400{% elif message.tags == 'success' %}fa-solid fa-circle-check text-emerald-400{% else %}fa-solid fa-circle-info text-amber-400{% endif %}"></i>
+                <span>{{ message }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Page Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-900/60 text-slate-400 text-xs py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-ping"></span>
+                <span>MineGuard AI &bull; Autonomous Coal Mine Governance & Statutory Safety Monitor</span>
+            </div>
+            <div class="flex items-center space-x-3 text-xs">
+                <a href="{% url 'export_telemetry_csv' %}" class="text-slate-400 hover:text-amber-400 transition">
+                    <i class="fa-solid fa-file-csv mr-1 text-emerald-400"></i> Export Telemetry CSV
+                </a>
+                <span class="text-slate-600">&bull;</span>
+                <a href="{% url 'export_violations_csv' %}" class="text-slate-400 hover:text-amber-400 transition">
+                    <i class="fa-solid fa-file-csv mr-1 text-red-400"></i> Export Violations CSV
+                </a>
+            </div>
+            <div class="flex flex-wrap gap-4 text-slate-400">
+                <span><i class="fa-solid fa-shield-halved text-amber-400 mr-1"></i> DGMS CMR 2017</span>
+                <span><i class="fa-solid fa-leaf text-emerald-400 mr-1"></i> CPCB Standards</span>
+                <span><i class="fa-solid fa-gavel text-blue-400 mr-1"></i> Mines Act 1952</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating AI Safety Copilot Trigger Button -->
+    <div class="fixed bottom-6 right-6 z-40">
+        <button onclick="toggleCopilot()" class="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-500 to-amber-400 text-slate-950 font-extrabold text-2xl shadow-2xl shadow-amber-500/50 hover:scale-110 active:scale-95 transition flex items-center justify-center border-2 border-white/20" title="Ask MineGuard AI Statutory Copilot">
+            <i class="fa-solid fa-robot"></i>
+        </button>
+    </div>
+
+    <!-- AI Safety Copilot Slide-Over Drawer -->
+    <div id="copilotDrawer" class="fixed inset-y-0 right-0 max-w-md w-full bg-slate-900 border-l border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- Copilot Header -->
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-white">MineSafety AI Copilot</h3>
+                    <p class="text-[11px] text-slate-400">DGMS CMR 2017 & Mines Act 1952 Expert</p>
+                </div>
+            </div>
+            <button onclick="toggleCopilot()" class="text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Copilot Chat Stream -->
+        <div id="copilotChatBox" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs font-sans">
+            <!-- Welcome Bot Message -->
+            <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-slate-200 space-y-2">
+                <div class="flex items-center space-x-2 text-amber-400 font-bold text-xs">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>MineGuard AI Advisory</span>
+                </div>
+                <p>Hello! I am your autonomous Coal Mine Statutory Safety & Compliance Copilot. Ask me anything regarding DGMS Coal Mines Regulations 2017, hazardous gas limits, Graham's fire index, or live pit status.</p>
+                <!-- Quick Prompts -->
+                <div class="pt-2 flex flex-wrap gap-1.5">
+                    <button onclick="sendQuickPrompt('What is the maximum permissible limit of methane under CMR 2017?')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] text-left transition">
+                        ⚡ Methane Limits (CMR 160)
+                    </button>
+                    <button onclick="sendQuickPrompt('Explain Graham\'s ratio for spontaneous combustion')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] text-left transition">
+                        🔥 Graham's Ratio (Fire Index)
+                    </button>
+                    <button onclick="sendQuickPrompt('What are the statutory PPE requirements under CMR 194?')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] text-left transition">
+                        🦺 Mandatory PPE Rules
+                    </button>
+                    <button onclick="sendQuickPrompt('What is the current safety status across all mines?')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] text-left transition">
+                        📡 Live Mine Status
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Copilot Input Form -->
+        <div class="p-3 border-t border-slate-800 bg-slate-950/80">
+            <form onsubmit="handleCopilotSubmit(event)" class="flex items-center space-x-2">
+                <input type="text" id="copilotInput" placeholder="Ask about DGMS rules, gas thresholds, roof support..." class="flex-1 bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2.5 outline-none focus:ring-1 focus:ring-amber-500">
+                <button type="submit" class="px-3.5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg transition shadow">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts: Web Audio Siren & AI Copilot -->
+    <script>
+        // 1. Web Audio API Dual-Tone Underground Emergency Siren Synthesizer
+        let audioCtx = null;
+        let sirenOscillator = null;
+        let sirenGain = null;
+        let isSirenPlaying = false;
+        let sirenInterval = null;
+
+        function toggleEmergencySiren() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            const btn = document.getElementById('sirenSoundBtn');
+            const icon = document.getElementById('sirenIcon');
+            const text = document.getElementById('sirenText');
+
+            if (!isSirenPlaying) {
+                audioCtx.resume();
+                sirenOscillator = audioCtx.createOscillator();
+                sirenGain = audioCtx.createGain();
+
+                sirenOscillator.type = 'sawtooth';
+                sirenOscillator.frequency.setValueAtTime(550, audioCtx.currentTime);
+
+                sirenGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                sirenOscillator.connect(sirenGain);
+                sirenGain.connect(audioCtx.destination);
+                sirenOscillator.start();
+
+                // Alternate frequency between 550Hz and 880Hz to simulate industrial alarm
+                let tone = false;
+                sirenInterval = setInterval(() => {
+                    tone = !tone;
+                    const freq = tone ? 880 : 550;
+                    if (sirenOscillator) {
+                        sirenOscillator.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.1);
+                    }
+                }, 400);
+
+                isSirenPlaying = true;
+                icon.className = "fa-solid fa-volume-xmark";
+                text.innerText = "Mute Siren";
+                btn.className = "bg-white text-red-700 px-2.5 py-1 rounded text-xs font-bold uppercase transition flex items-center space-x-1";
+            } else {
+                clearInterval(sirenInterval);
+                if (sirenOscillator) {
+                    sirenOscillator.stop();
+                    sirenOscillator.disconnect();
+                    sirenOscillator = null;
+                }
+                isSirenPlaying = false;
+                icon.className = "fa-solid fa-volume-high";
+                text.innerText = "Play Siren";
+                btn.className = "bg-red-800 hover:bg-red-700 text-white px-2.5 py-1 rounded text-xs font-bold uppercase transition flex items-center space-x-1 border border-red-500";
+            }
+        }
+
+        // 2. AI Safety Copilot Drawer Toggle & Chat
+        function toggleCopilot() {
+            const drawer = document.getElementById('copilotDrawer');
+            drawer.classList.toggle('translate-x-full');
+        }
+
+        function sendQuickPrompt(text) {
+            document.getElementById('copilotInput').value = text;
+            handleCopilotSubmit(new Event('submit'));
+        }
+
+        function handleCopilotSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('copilotInput');
+            const query = input.value.trim();
+            if (!query) return;
+
+            const chatBox = document.getElementById('copilotChatBox');
+
+            // Append User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = "p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 ml-6 text-right";
+            userMsg.innerText = query;
+            chatBox.appendChild(userMsg);
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Append Loading Indicator
+            const loadingMsg = document.createElement('div');
+            loadingMsg.className = "p-3 rounded-xl bg-slate-800 text-slate-400 mr-6";
+            loadingMsg.id = "copilotLoading";
+            loadingMsg.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Analyzing DGMS statutory standards...`;
+            chatBox.appendChild(loadingMsg);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Fetch from Copilot API
+            fetch('/api/copilot/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const loader = document.getElementById('copilotLoading');
+                if (loader) loader.remove();
+
+                const botMsg = document.createElement('div');
+                botMsg.className = "p-3.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 mr-4 space-y-1.5 leading-relaxed";
+                // Convert Markdown headers & bullets to HTML
+                let formatted = data.answer
+                    .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+                    .replace(/\n\n/g, '<br/><br/>')
+                    .replace(/\n- /g, '<br/>&bull; ')
+                    .replace(/\n1\. /g, '<br/>1. ')
+                    .replace(/\n2\. /g, '<br/>2. ')
+                    .replace(/\n3\. /g, '<br/>3. ');
+
+                botMsg.innerHTML = `<div class="text-[10px] text-amber-400 font-mono font-bold mb-1"><i class="fa-solid fa-robot mr-1"></i> STATUTORY ADVISORY [${data.timestamp}]</div><div>${formatted}</div>`;
+                chatBox.appendChild(botMsg);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            })
+            .catch(err => {
+                const loader = document.getElementById('copilotLoading');
+                if (loader) loader.remove();
+                console.error("Copilot error:", err);
+            });
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>
+

@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+
+{% block title %}Real-Time IoT Telemetry Stream & Sensor Monitoring - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Zone Bar & Auto Poll Switch -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block animate-ping"></span>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">IoT Sensor Telemetry & Multi-Gas Console</h1>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+                Continuous autonomous telemetry stream & statutory threshold surveillance under DGMS CMR 2017.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <!-- Zone Filter -->
+            <form method="GET" class="flex items-center space-x-2">
+                <label class="text-xs text-slate-400 font-medium">Zone:</label>
+                <select name="zone" onchange="this.form.submit()" class="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none focus:ring-amber-500">
+                    {% for z in zones %}
+                        <option value="{{ z.id }}" {% if z.id == active_zone.id %}selected{% endif %}>
+                            {{ z.mine.code }} - {{ z.name }} ({{ z.zone_code }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </form>
+
+            <!-- Auto Refresh Button -->
+            <button id="togglePollingBtn" onclick="togglePolling()" class="px-3 py-2 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700 text-emerald-300 text-xs font-bold rounded-lg transition flex items-center space-x-1.5 shadow">
+                <i class="fa-solid fa-arrows-rotate animate-spin" id="pollSpinner"></i>
+                <span id="pollStatusText">Live Polling: ACTIVE (3s)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Active Zone Card & Injector Toolbar -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-xs px-2.5 py-0.5 rounded font-mono font-bold bg-amber-500/20 text-amber-400 border border-amber-500/40">
+                        {{ active_zone.zone_code }}
+                    </span>
+                    <h2 class="text-lg font-extrabold text-white">{{ active_zone.name }}</h2>
+                    <span class="text-xs text-slate-400">({{ active_zone.mine.name }})</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">
+                    Depth: {{ active_zone.depth_meters }}m &bull; Fan RPM: {{ active_zone.ventilation_fan_rpm }} &bull; Sprinklers: {% if active_zone.water_sprinklers_active %}<span class="text-emerald-400 font-bold">OPERATIONAL</span>{% else %}<span class="text-red-400 font-bold">FAULT</span>{% endif %}
+                </p>
+            </div>
+
+            <!-- Ingestion Scenario Form -->
+            <form method="POST" class="flex flex-wrap items-center gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="target_zone_id" value="{{ active_zone.id }}">
+                <span class="text-xs text-slate-400 font-bold uppercase tracking-wider mr-1">Inject Test Hazard:</span>
+                <button type="submit" name="scenario" value="NORMAL" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-semibold rounded border border-emerald-500/30 transition">
+                    Safe Nominal
+                </button>
+                <button type="submit" name="scenario" value="METHANE_SURGE" class="px-2.5 py-1.5 bg-red-950 hover:bg-red-900 text-red-300 text-xs font-semibold rounded border border-red-700 transition">
+                    Methane Spike (CMR-160)
+                </button>
+                <button type="submit" name="scenario" value="VENTILATION_FAILURE" class="px-2.5 py-1.5 bg-amber-950 hover:bg-amber-900 text-amber-300 text-xs font-semibold rounded border border-amber-700 transition">
+                    Fan Stoppage
+                </button>
+                <button type="submit" name="scenario" value="STRATA_ROOF_COLLAPSE" class="px-2.5 py-1.5 bg-purple-950 hover:bg-purple-900 text-purple-300 text-xs font-semibold rounded border border-purple-700 transition">
+                    Roof Strata Burst
+                </button>
+                <button type="submit" name="scenario" value="SPONTANEOUS_FIRE" class="px-2.5 py-1.5 bg-orange-950 hover:bg-orange-900 text-orange-300 text-xs font-semibold rounded border border-orange-700 transition">
+                    Subsurface Fire
+                </button>
+            </form>
+        </div>
+
+        <!-- Live Digital Telemetry Gauges -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-5">
+
+            <!-- Gauge 1: Methane -->
+            <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs">
+                    <span class="font-bold">Methane (CH4)</span>
+                    <i class="fa-solid fa-fire text-red-400"></i>
+                </div>
+                <div class="my-2">
+                    <span id="val_ch4" class="text-2xl font-extrabold font-mono {% if latest_reading.methane_ch4 >= 1.25 %}text-red-400{% elif latest_reading.methane_ch4 >= 0.75 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                        {{ latest_reading.methane_ch4|default:"0.22"|floatformat:2 }}%
+                    </span>
+                </div>
+                <span class="text-[10px] text-slate-400">Limit: &lt;0.75% face, 1.25% cut</span>
+            </div>
+
+            <!-- Gauge 2: Carbon Monoxide -->
+            <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs">
+                    <span class="font-bold">Carbon Monoxide</span>
+                    <i class="fa-solid fa-smog text-amber-400"></i>
+                </div>
+                <div class="my-2">
+                    <span id="val_co" class="text-2xl font-extrabold font-mono {% if latest_reading.carbon_monoxide_co >= 50 %}text-red-400{% elif latest_reading.carbon_monoxide_co >= 25 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                        {{ latest_reading.carbon_monoxide_co|default:"8.5"|floatformat:1 }} ppm
+                    </span>
+                </div>
+                <span class="text-[10px] text-slate-400">TLV: 25 ppm | Fire: 50 ppm</span>
+            </div>
+
+            <!-- Gauge 3: Oxygen -->
+            <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs">
+                    <span class="font-bold">Oxygen (O2)</span>
+                    <i class="fa-solid fa-lungs text-blue-400"></i>
+                </div>
+                <div class="my-2">
+                    <span id="val_o2" class="text-2xl font-extrabold font-mono {% if latest_reading.oxygen_o2 < 19.5 %}text-red-400{% else %}text-emerald-400{% endif %}">
+                        {{ latest_reading.oxygen_o2|default:"20.6"|floatformat:1 }}%
+                    </span>
+                </div>
+                <span class="text-[10px] text-slate-400">Min Standard: &gt;19.5%</span>
+            </div>
+
+            <!-- Gauge 4: Airflow Velocity -->
+            <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs">
+                    <span class="font-bold">Air Velocity</span>
+                    <i class="fa-solid fa-wind text-teal-400"></i>
+                </div>
+                <div class="my-2">
+                    <span id="val_velocity" class="text-2xl font-extrabold font-mono {% if latest_reading.air_velocity_mps < 0.5 %}text-red-400{% else %}text-white{% endif %}">
+                        {{ latest_reading.air_velocity_mps|default:"1.4"|floatformat:2 }} m/s
+                    </span>
+                </div>
+                <span class="text-[10px] text-slate-400">DGMS Min: 0.50 m/s</span>
+            </div>
+
+            <!-- Gauge 5: Micro-Seismic Vibration -->
+            <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs">
+                    <span class="font-bold">Strata Vibration</span>
+                    <i class="fa-solid fa-wave-square text-purple-400"></i>
+                </div>
+                <div class="my-2">
+                    <span id="val_vib" class="text-2xl font-extrabold font-mono {% if latest_reading.strata_vibration_mms >= 5.0 %}text-red-400{% else %}text-white{% endif %}">
+                        {{ latest_reading.strata_vibration_mms|default:"0.8"|floatformat:2 }} mm/s
+                    </span>
+                </div>
+                <span class="text-[10px] text-slate-400">Safety Limit: &lt;5.0 mm/s</span>
+            </div>
+
+            <!-- Gauge 6: Roof Load Pressure -->
+            <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-700/80 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400 text-xs">
+                    <span class="font-bold">Hydraulic Roof</span>
+                    <i class="fa-solid fa-cubes text-yellow-400"></i>
+                </div>
+                <div class="my-2">
+                    <span id="val_roof" class="text-2xl font-extrabold font-mono text-white">
+                        {{ latest_reading.hydraulic_roof_pressure_bar|default:"180"|floatformat:0 }} bar
+                    </span>
+                </div>
+                <span class="text-[10px] text-slate-400">Yield Rating: 320 bar</span>
+            </div>
+
+        </div>
+
+        <!-- AI Diagnostic Box -->
+        <div class="mt-4 p-4 rounded-xl bg-coal-800 border border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-extrabold text-xl">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">AI Hazard Composite Score:</span>
+                        <span id="val_hazard_score" class="text-lg font-mono font-extrabold text-white">
+                            {{ latest_reading.ai_hazard_score|default:"12.5"|floatformat:1 }}%
+                        </span>
+                        <span id="val_hazard_badge" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                            {% if latest_reading.ai_hazard_level == 'SAFE' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40
+                            {% elif latest_reading.ai_hazard_level == 'ELEVATED' %}bg-blue-500/20 text-blue-400 border border-blue-500/40
+                            {% elif latest_reading.ai_hazard_level == 'HIGH_RISK' %}bg-amber-500/20 text-amber-400 border border-amber-500/40
+                            {% else %}bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse{% endif %}">
+                            {{ latest_reading.ai_hazard_level|default:"SAFE" }}
+                        </span>
+                    </div>
+                    <p id="val_anomalies" class="text-xs text-slate-300 mt-1">
+                        {% if latest_reading.anomaly_reasons %}
+                            <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i> {{ latest_reading.anomaly_reasons }}
+                        {% else %}
+                            <i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> Atmospheric parameters compliant with Coal Mines Regulations 2017.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-6 text-xs text-slate-400 border-t md:border-t-0 md:border-l border-slate-700 md:pl-6 pt-3 md:pt-0 font-mono">
+                <div>
+                    <span class="block text-slate-500">Methane Explosion %:</span>
+                    <span id="val_methane_risk" class="font-bold text-white">{{ latest_reading.methane_explosion_risk_pct|default:"2.5"|floatformat:1 }}%</span>
+                </div>
+                <div>
+                    <span class="block text-slate-500">Graham's Fire Ratio:</span>
+                    <span id="val_grahams" class="font-bold text-white">{{ latest_reading.grahams_ratio|default:"0.08"|floatformat:2 }}</span>
+                </div>
+                <div>
+                    <span class="block text-slate-500">Dust PM10:</span>
+                    <span id="val_pm10" class="font-bold text-white">{{ latest_reading.dust_pm10|default:"65"|floatformat:0 }} µg/m³</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Historical Telemetry Log Stream Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white flex items-center">
+                <i class="fa-solid fa-list-check text-slate-400 mr-2"></i>
+                Continuous Ingestion Stream (Last 30 Logs)
+            </h3>
+            <span class="text-xs text-slate-400 font-mono">Zone: {{ active_zone.name }}</span>
+        </div>
+        <div class="mt-4 overflow-x-auto max-h-96">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[11px] sticky top-0">
+                    <tr>
+                        <th class="py-2.5 px-3">Timestamp</th>
+                        <th class="py-2.5 px-3">CH4 (%)</th>
+                        <th class="py-2.5 px-3">CO (ppm)</th>
+                        <th class="py-2.5 px-3">O2 (%)</th>
+                        <th class="py-2.5 px-3">Velocity (m/s)</th>
+                        <th class="py-2.5 px-3">Temp (°C)</th>
+                        <th class="py-2.5 px-3">Dust PM10</th>
+                        <th class="py-2.5 px-3">Vib (mm/s)</th>
+                        <th class="py-2.5 px-3">AI Hazard</th>
+                        <th class="py-2.5 px-3">Statutory Status</th>
+                    </tr>
+                </thead>
+                <tbody id="telemetryTableBody" class="divide-y divide-slate-800 font-mono">
+                    {% for r in readings %}
+                    <tr class="hover:bg-slate-800/50 transition">
+                        <td class="py-2.5 px-3 text-slate-400">{{ r.timestamp|date:"Y-m-d H:i:s" }}</td>
+                        <td class="py-2.5 px-3 {% if r.methane_ch4 >= 1.25 %}text-red-400 font-bold{% elif r.methane_ch4 >= 0.75 %}text-amber-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ r.methane_ch4|floatformat:2 }}%
+                        </td>
+                        <td class="py-2.5 px-3 {% if r.carbon_monoxide_co >= 50 %}text-red-400 font-bold{% elif r.carbon_monoxide_co >= 25 %}text-amber-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ r.carbon_monoxide_co|floatformat:1 }}
+                        </td>
+                        <td class="py-2.5 px-3 {% if r.oxygen_o2 < 19.5 %}text-red-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ r.oxygen_o2|floatformat:1 }}%
+                        </td>
+                        <td class="py-2.5 px-3">{{ r.air_velocity_mps|floatformat:2 }}</td>
+                        <td class="py-2.5 px-3">{{ r.ambient_temp_c|floatformat:1 }}°C</td>
+                        <td class="py-2.5 px-3">{{ r.dust_pm10|floatformat:1 }}</td>
+                        <td class="py-2.5 px-3">{{ r.strata_vibration_mms|floatformat:2 }}</td>
+                        <td class="py-2.5 px-3 font-bold {% if r.ai_hazard_score >= 80 %}text-red-400{% elif r.ai_hazard_score >= 50 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                            {{ r.ai_hazard_score|floatformat:1 }}%
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold font-sans uppercase
+                                {% if r.ai_hazard_level == 'SAFE' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/30
+                                {% elif r.ai_hazard_level == 'ELEVATED' %}bg-blue-500/10 text-blue-400 border border-blue-500/30
+                                {% elif r.ai_hazard_level == 'HIGH_RISK' %}bg-amber-500/10 text-amber-400 border border-amber-500/30
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse{% endif %}">
+                                {{ r.get_ai_hazard_level_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-6 text-slate-500">No logs for this zone. Use injector above to stream readings.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let isPolling = true;
+    let pollInterval = null;
+    const activeZoneId = "{{ active_zone.id }}";
+
+    function fetchLatestTelemetry() {
+        if (!isPolling) return;
+
+        fetch(`/api/telemetry/latest/?zone_id=${activeZoneId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) return;
+
+                // Update gauges
+                document.getElementById('val_ch4').innerText = data.methane_ch4.toFixed(2) + '%';
+                document.getElementById('val_co').innerText = data.carbon_monoxide_co.toFixed(1) + ' ppm';
+                document.getElementById('val_o2').innerText = data.oxygen_o2.toFixed(1) + '%';
+                document.getElementById('val_velocity').innerText = data.air_velocity_mps.toFixed(2) + ' m/s';
+                document.getElementById('val_vib').innerText = data.strata_vibration_mms.toFixed(2) + ' mm/s';
+                document.getElementById('val_roof').innerText = Math.round(data.hydraulic_roof_pressure_bar) + ' bar';
+
+                // Update Hazard
+                document.getElementById('val_hazard_score').innerText = data.ai_hazard_score.toFixed(1) + '%';
+                document.getElementById('val_hazard_badge').innerText = data.ai_hazard_level;
+                document.getElementById('val_methane_risk').innerText = data.methane_risk_pct.toFixed(1) + '%';
+                document.getElementById('val_grahams').innerText = data.grahams_ratio.toFixed(2);
+                document.getElementById('val_pm10').innerText = Math.round(data.dust_pm10) + ' µg/m³';
+
+                const anomalyBox = document.getElementById('val_anomalies');
+                if (data.anomaly_reasons) {
+                    anomalyBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i> ${data.anomaly_reasons}`;
+                } else {
+                    anomalyBox.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> Atmospheric parameters compliant with Coal Mines Regulations 2017.`;
+                }
+            })
+            .catch(err => console.error("Telemetry poll error:", err));
+    }
+
+    function togglePolling() {
+        isPolling = !isPolling;
+        const btn = document.getElementById('togglePollingBtn');
+        const spinner = document.getElementById('pollSpinner');
+        const text = document.getElementById('pollStatusText');
+
+        if (isPolling) {
+            spinner.classList.add('animate-spin');
+            text.innerText = "Live Polling: ACTIVE (3s)";
+            btn.className = "px-3 py-2 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700 text-emerald-300 text-xs font-bold rounded-lg transition flex items-center space-x-1.5 shadow";
+            pollInterval = setInterval(fetchLatestTelemetry, 3000);
+        } else {
+            spinner.classList.remove('animate-spin');
+            text.innerText = "Live Polling: PAUSED";
+            btn.className = "px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 text-xs font-bold rounded-lg transition flex items-center space-x-1.5 shadow";
+            clearInterval(pollInterval);
+        }
+    }
+
+    // Start on load
+    pollInterval = setInterval(fetchLatestTelemetry, 3000);
+</script>
+{% endblock %}
+

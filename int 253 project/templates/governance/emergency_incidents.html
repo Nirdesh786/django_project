@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Emergency Incident & Pit Evacuation Command Center - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/40 text-red-500 flex items-center justify-center font-bold text-lg animate-pulse">
+                    <i class="fa-solid fa-bell"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">Emergency Incident & Pit Evacuation Command Center</h1>
+                    <p class="text-xs text-slate-400">DGMS statutory crisis response, automated pit evacuation siren broadcast & incident logging.</p>
+                </div>
+            </div>
+        </div>
+        <button onclick="document.getElementById('manualSosModal').classList.remove('hidden')" class="px-3.5 py-2 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold text-xs rounded-lg transition shadow-lg shadow-red-600/30 flex items-center space-x-2">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Broadcast Manual Emergency SOS</span>
+        </button>
+    </div>
+
+    <!-- Active Emergencies Section -->
+    <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 mr-2 animate-ping"></span>
+            Active Statutory Emergencies ({{ active_incidents.count }})
+        </h2>
+
+        {% if active_incidents.exists %}
+        <div class="space-y-4">
+            {% for inc in active_incidents %}
+            <div class="bg-gradient-to-r from-red-950/80 via-slate-900 to-coal-800 border-2 border-red-600 rounded-xl p-5 shadow-2xl relative overflow-hidden">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-red-900/60">
+                    <div>
+                        <div class="flex items-center space-x-3">
+                            <span class="px-2.5 py-1 rounded text-xs font-bold font-mono uppercase bg-red-600 text-white animate-pulse">
+                                {{ inc.incident_code }}
+                            </span>
+                            <h3 class="text-lg font-extrabold text-white">{{ inc.get_incident_type_display }}</h3>
+                        </div>
+                        <p class="text-xs text-red-300 mt-1">
+                            Colliery: <span class="font-bold text-white">{{ inc.mine.name }}</span> &bull; Pit/Working Zone: <span class="font-bold text-white">{{ inc.pit_zone.name }}</span>
+                        </p>
+                    </div>
+
+                    <div class="flex items-center space-x-3">
+                        <a href="{% url 'download_incident_form_iv' inc.incident_code %}" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 hover:text-white text-xs font-bold rounded-lg border border-slate-700 transition flex items-center space-x-1.5 shadow">
+                            <i class="fa-solid fa-file-pdf text-red-400"></i>
+                            <span>Export DGMS Form IV-A (PDF)</span>
+                        </a>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="resolve_incident">
+                            <input type="hidden" name="incident_id" value="{{ inc.incident_code }}">
+                            <button type="submit" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition shadow flex items-center space-x-1.5">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Mark Hazard Contained & ALL CLEAR</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Emergency Telemetry & Evacuation Tracker -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 font-mono text-xs">
+                    <div class="p-3 bg-red-950/40 rounded-lg border border-red-800/60 text-center">
+                        <span class="text-[10px] text-red-300 block uppercase font-sans">Workers In Hazard Zone</span>
+                        <span class="text-2xl font-bold text-white">{{ inc.estimated_workers_in_zone }}</span>
+                    </div>
+                    <div class="p-3 bg-red-950/40 rounded-lg border border-red-800/60 text-center">
+                        <span class="text-[10px] text-red-300 block uppercase font-sans">Acoustic Siren Status</span>
+                        <span class="text-sm font-bold text-red-400 flex items-center justify-center mt-2">
+                            <i class="fa-solid fa-bullhorn animate-bounce mr-1"></i> SIREN BROADCASTING
+                        </span>
+                    </div>
+                    <div class="p-3 bg-red-950/40 rounded-lg border border-red-800/60 text-center">
+                        <span class="text-[10px] text-red-300 block uppercase font-sans">Ventilation Fans</span>
+                        <span class="text-sm font-bold text-emerald-400 mt-2 block">
+                            EMERGENCY BOOST (1,850 RPM)
+                        </span>
+                    </div>
+                    <div class="p-3 bg-red-950/40 rounded-lg border border-red-800/60 text-center">
+                        <span class="text-[10px] text-red-300 block uppercase font-sans">DGMS Incident Dispatch</span>
+                        <span class="text-sm font-bold text-white mt-2 block">
+                            <i class="fa-solid fa-satellite mr-1 text-cyan-400"></i> TRANSMITTED
+                        </span>
+                    </div>
+                </div>
+
+                {% if inc.incident_log %}
+                <div class="mt-4 p-3 rounded-lg bg-black/40 border border-red-900/40 text-xs font-mono text-red-200">
+                    <span class="text-[10px] text-slate-400 block font-sans font-bold uppercase mb-1">Autonomous Incident Log:</span>
+                    {{ inc.incident_log|linebreaksbr }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-6 rounded-xl bg-slate-900 border border-slate-800 text-center">
+            <i class="fa-solid fa-shield-heart text-3xl text-emerald-400 mb-2"></i>
+            <h3 class="text-sm font-bold text-white">No Active Statutory Emergencies</h3>
+            <p class="text-xs text-slate-400 mt-0.5">All monitored working zones are within acceptable DGMS gas and strata safety limits.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Past Emergencies History Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+            Emergency Incidents Historical Archive (DGMS Form IV Compliance)
+        </h3>
+        <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[11px]">
+                    <tr>
+                        <th class="py-2.5 px-3">Incident Code</th>
+                        <th class="py-2.5 px-3">Type & Hazard Description</th>
+                        <th class="py-2.5 px-3">Mine / Pit</th>
+                        <th class="py-2.5 px-3">Triggered</th>
+                        <th class="py-2.5 px-3">Resolved</th>
+                        <th class="py-2.5 px-3">Workers Present</th>
+                        <th class="py-2.5 px-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 font-mono">
+                    {% for p in past_incidents %}
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-3 font-bold text-amber-400">{{ p.incident_code }}</td>
+                        <td class="py-3 px-3 font-sans font-bold text-white">{{ p.get_incident_type_display }}</td>
+                        <td class="py-3 px-3">{{ p.mine.code }} - {{ p.pit_zone.name }}</td>
+                        <td class="py-3 px-3 text-slate-400">{{ p.triggered_at|date:"Y-m-d H:i" }}</td>
+                        <td class="py-3 px-3 text-slate-400">{{ p.resolved_at|date:"Y-m-d H:i"|default:"Contained" }}</td>
+                        <td class="py-3 px-3">{{ p.estimated_workers_in_zone }}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold font-sans uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                                {{ p.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-6 text-slate-500">Zero past emergency incidents on record.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Manual SOS Trigger Modal -->
+<div id="manualSosModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-red-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-red-900/60">
+            <h3 class="text-base font-extrabold text-red-400 flex items-center">
+                <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+                Broadcast Manual Pit Evacuation SOS
+            </h3>
+            <button onclick="document.getElementById('manualSosModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="trigger_manual_sos">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Target Working District / Pit:</label>
+                <select name="pit_zone" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                    {% for z in zones %}
+                        <option value="{{ z.id }}">{{ z.mine.name }} &bull; {{ z.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Incident Type:</label>
+                <select name="incident_type" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                    <option value="METHANE_SURGE_EXPLOSION_RISK">Sudden Methane (CH4) Surge & Flammable Inflow</option>
+                    <option value="STRATA_ROOF_COLLAPSE">Impending Roof Fall & Geotechnical Strata Instability</option>
+                    <option value="SPONTANEOUS_FIRE_COAL_SEAM">Subsurface Spontaneous Heating & Goaf Fire</option>
+                    <option value="WATER_INUNDATION_SURGE">Old Workings Hazardous Water Inundation</option>
+                    <option value="TOXIC_GAS_ASPHYXIATION">Carbon Monoxide Asphyxiation Crisis</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Severity Protocol:</label>
+                <select name="severity" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                    <option value="LEVEL_3_CRITICAL_EVACUATION">Level 3: Critical Danger - Immediate Whole-Pit Evacuation</option>
+                    <option value="LEVEL_2_HIGH_ALERT">Level 2: High Alert - Halt Activity in Section</option>
+                </select>
+            </div>
+
+            <div class="p-3 rounded-lg bg-red-950/40 border border-red-800/60 text-xs text-red-300">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> Warning: Triggering this broadcast sounds subterranean audio sirens, isolates non-flameproof machinery, and notifies the DGMS Central Control Room.
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button type="button" onclick="document.getElementById('manualSosModal').classList.add('hidden')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg transition">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-lg transition shadow shadow-red-600/40">
+                    CONFIRM & BROADCAST EVACUATION
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

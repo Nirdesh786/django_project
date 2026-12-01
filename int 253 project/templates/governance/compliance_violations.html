@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}Statutory Compliance Violations & CAPA Management - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">Statutory Violations & CAPA Workflow</h1>
+                    <p class="text-xs text-slate-400">DGMS safety breach tracking, automated fine assessments & Corrective & Preventive Action (CAPA) compliance.</p>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2 text-xs">
+            <span class="px-2.5 py-1 rounded bg-red-950/80 text-red-300 border border-red-800 font-bold font-mono">
+                {{ violations.count }} Tickets Filtered
+            </span>
+        </div>
+    </div>
+
+    <!-- Filters Bar -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-4">
+        <form method="GET" class="flex flex-wrap items-center gap-3 text-xs">
+            <div>
+                <label class="text-slate-400 mr-1 font-medium">Mine:</label>
+                <select name="mine" onchange="this.form.submit()" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 outline-none">
+                    <option value="">All Mines</option>
+                    {% for m in mines %}
+                        <option value="{{ m.id }}" {% if mine_filter == m.id|stringformat:"s" %}selected{% endif %}>{{ m.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="text-slate-400 mr-1 font-medium">Severity:</label>
+                <select name="severity" onchange="this.form.submit()" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 outline-none">
+                    <option value="">All Severities</option>
+                    <option value="CRITICAL_STOP_WORK" {% if severity_filter == 'CRITICAL_STOP_WORK' %}selected{% endif %}>Critical Stop-Work</option>
+                    <option value="HIGH" {% if severity_filter == 'HIGH' %}selected{% endif %}>High Severity</option>
+                    <option value="MEDIUM" {% if severity_filter == 'MEDIUM' %}selected{% endif %}>Medium Severity</option>
+                    <option value="LOW" {% if severity_filter == 'LOW' %}selected{% endif %}>Low Advisory</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-slate-400 mr-1 font-medium">Status:</label>
+                <select name="status" onchange="this.form.submit()" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2.5 py-1.5 outline-none">
+                    <option value="">All Statuses</option>
+                    <option value="DETECTED" {% if status_filter == 'DETECTED' %}selected{% endif %}>Detected</option>
+                    <option value="ACKNOWLEDGED" {% if status_filter == 'ACKNOWLEDGED' %}selected{% endif %}>Acknowledged</option>
+                    <option value="CAPA_ASSIGNED" {% if status_filter == 'CAPA_ASSIGNED' %}selected{% endif %}>CAPA Assigned</option>
+                    <option value="REMEDIATION_SUBMITTED" {% if status_filter == 'REMEDIATION_SUBMITTED' %}selected{% endif %}>Remediation Submitted</option>
+                    <option value="VERIFIED_CLOSED" {% if status_filter == 'VERIFIED_CLOSED' %}selected{% endif %}>Verified Closed</option>
+                </select>
+            </div>
+
+            {% if severity_filter or status_filter or mine_filter %}
+                <a href="{% url 'compliance_violations' %}" class="text-amber-400 hover:underline text-xs flex items-center">
+                    <i class="fa-solid fa-xmark mr-1"></i> Clear Filters
+                </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Violations Table -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[11px]">
+                    <tr>
+                        <th class="py-3 px-4">Ticket ID</th>
+                        <th class="py-3 px-4">Statutory Violation & Rule</th>
+                        <th class="py-3 px-4">Mine & Location</th>
+                        <th class="py-3 px-4">Severity</th>
+                        <th class="py-3 px-4">Detected Source</th>
+                        <th class="py-3 px-4">Statutory Penalty</th>
+                        <th class="py-3 px-4">CAPA Status</th>
+                        <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                    {% for v in violations %}
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3.5 px-4 font-mono font-bold text-amber-400">
+                            {{ v.violation_id }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-white">{{ v.title }}</div>
+                            <div class="text-[11px] text-slate-400 flex items-center space-x-2 mt-0.5">
+                                <span class="text-amber-300 font-mono font-semibold">{{ v.regulation.reg_code }}</span>
+                                <span>&bull;</span>
+                                <span>{{ v.regulation.statutory_body }}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1 max-w-md line-clamp-1">{{ v.description }}</p>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="font-semibold text-slate-200 block">{{ v.mine.name }}</span>
+                            <span class="text-[11px] text-slate-400">{{ v.pit_zone.name|default:"General Surface / Haulage" }}</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
+                                {% if v.severity == 'CRITICAL_STOP_WORK' %}bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse
+                                {% elif v.severity == 'HIGH' %}bg-amber-500/20 text-amber-400 border border-amber-500/40
+                                {% elif v.severity == 'MEDIUM' %}bg-blue-500/20 text-blue-400 border border-blue-500/40
+                                {% else %}bg-slate-700 text-slate-300 border border-slate-600{% endif %}">
+                                {{ v.get_severity_display }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-400">
+                            {{ v.get_detected_source_display }}
+                        </td>
+                        <td class="py-3.5 px-4 font-mono font-semibold text-white">
+                            ₹{{ v.fine_imposed|floatformat:0 }}
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                                {% if v.status == 'VERIFIED_CLOSED' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40
+                                {% elif v.status == 'REMEDIATION_SUBMITTED' %}bg-cyan-500/20 text-cyan-400 border border-cyan-500/40
+                                {% elif v.status == 'CAPA_ASSIGNED' %}bg-purple-500/20 text-purple-400 border border-purple-500/40
+                                {% elif v.status == 'ACKNOWLEDGED' %}bg-amber-500/20 text-amber-400 border border-amber-500/40
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/40{% endif %}">
+                                {{ v.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button onclick="openCapaModal('{{ v.violation_id }}', '{{ v.title|escapejs }}', '{{ v.status }}', '{{ v.corrective_action_plan|escapejs }}')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 hover:text-white rounded border border-slate-700 text-xs font-bold transition">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i> Update CAPA
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-8 text-slate-500">No violations match the selected filters.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- CAPA Update Modal -->
+<div id="capaModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h3 class="text-base font-extrabold text-white flex items-center">
+                <i class="fa-solid fa-wrench text-amber-400 mr-2"></i>
+                Update CAPA Remediation Plan
+            </h3>
+            <button onclick="closeCapaModal()" class="text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_capa">
+            <input type="hidden" id="modal_violation_id" name="violation_id" value="">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Violation Ticket:</label>
+                <div id="modal_violation_title" class="p-2.5 bg-slate-800 rounded-lg text-xs font-semibold text-white border border-slate-700 font-mono"></div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Workflow Status:</label>
+                <select id="modal_status" name="status" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                    <option value="DETECTED">Detected / Logged</option>
+                    <option value="ACKNOWLEDGED">Acknowledged by Mine Safety Officer</option>
+                    <option value="CAPA_ASSIGNED">CAPA Assigned</option>
+                    <option value="REMEDIATION_SUBMITTED">Remediation Submitted for Statutory Review</option>
+                    <option value="VERIFIED_CLOSED">Remediation Verified & Ticket Closed</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Corrective & Preventive Action Plan (CAPA):</label>
+                <textarea id="modal_capa_plan" name="corrective_action_plan" rows="4" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg p-3 outline-none focus:ring-amber-500 focus:border-amber-500" placeholder="Describe actions taken (e.g. ventilation booster replaced, PPE issued, gas sensors recalibrated)..."></textarea>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button type="button" onclick="closeCapaModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg transition">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg transition shadow">
+                    Save Remediation Update
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openCapaModal(id, title, status, capa) {
+        document.getElementById('modal_violation_id').value = id;
+        document.getElementById('modal_violation_title').innerText = `[${id}] ${title}`;
+        document.getElementById('modal_status').value = status;
+        document.getElementById('modal_capa_plan').value = capa;
+        document.getElementById('capaModal').classList.remove('hidden');
+    }
+
+    function closeCapaModal() {
+        document.getElementById('capaModal').classList.add('hidden');
+    }
+</script>
+{% endblock %}
+

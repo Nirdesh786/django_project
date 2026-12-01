@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}Interactive Underground Spatial Map & Sensor Nodes - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header & Colliery Selector -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/30 text-teal-400 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-map-location-dot"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">Interactive Underground Colliery Spatial Map</h1>
+                    <p class="text-xs text-slate-400">2D structural cross-section showing working faces, shafts, ventilation circuits & live IoT sensor nodes.</p>
+                </div>
+            </div>
+        </div>
+
+        <form method="GET" class="flex items-center space-x-2">
+            <label class="text-xs text-slate-400 font-medium">Colliery:</label>
+            <select name="mine" onchange="this.form.submit()" class="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                {% for m in mines %}
+                    <option value="{{ m.id }}" {% if m.id == selected_mine.id %}selected{% endif %}>
+                        {{ m.name }} ({{ m.code }})
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <!-- Main Spatial Layout (8 Cols SVG Map + 4 Cols Diagnostics) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- SVG Colliery Cross-Section Diagram (8 Cols) -->
+        <div class="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-2xl relative overflow-hidden">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div class="flex items-center space-x-2 text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span class="font-bold text-white uppercase tracking-wider">Spatial Cross-Section &bull; {{ selected_mine.code }}</span>
+                </div>
+                <div class="flex items-center space-x-4 text-xs font-mono">
+                    <span class="flex items-center text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span> Safe (&lt;35%)</span>
+                    <span class="flex items-center text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-400 mr-1.5"></span> Advisory (35-65%)</span>
+                    <span class="flex items-center text-red-400"><span class="w-2 h-2 rounded-full bg-red-400 mr-1.5"></span> High Risk (&gt;65%)</span>
+                </div>
+            </div>
+
+            <!-- Interactive SVG Diagram -->
+            <div class="mt-4 rounded-xl overflow-hidden border border-slate-800 bg-coal-900 p-2 relative">
+                <svg viewBox="0 0 800 500" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Ground Surface & Stratigraphy -->
+                    <defs>
+                        <linearGradient id="groundGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#334155" />
+                            <stop offset="25%" stop-color="#1e293b" />
+                            <stop offset="100%" stop-color="#090d16" />
+                        </linearGradient>
+                        <linearGradient id="coalSeam" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#18181b" />
+                            <stop offset="50%" stop-color="#27272a" />
+                            <stop offset="100%" stop-color="#18181b" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Sky / Surface -->
+                    <rect x="0" y="0" width="800" height="90" fill="#0f172a" />
+                    <line x1="0" y1="90" x2="800" y2="90" stroke="#475569" stroke-width="3" />
+
+                    <!-- Surface Headframe & Winding Tower -->
+                    <polygon points="120,90 150,20 180,90" fill="none" stroke="#f59e0b" stroke-width="3" />
+                    <circle cx="150" cy="20" r="10" fill="#f59e0b" />
+                    <text x="110" y="15" fill="#f59e0b" font-size="10" font-family="Inter" font-weight="bold">HEADFRAME / SKIP WINDER</text>
+
+                    <!-- Surface Coal Washery / Silo Plant -->
+                    <rect x="620" y="45" width="130" height="45" fill="#1e293b" stroke="#64748b" stroke-width="1.5" rx="3" />
+                    <text x="630" y="65" fill="#cbd5e1" font-size="9" font-family="Inter" font-weight="bold">COAL SILO PLANT</text>
+                    <text x="630" y="80" fill="#94a3b8" font-size="8" font-family="JetBrains Mono">Washery & Dispatch</text>
+
+                    <!-- Underground Strata Layer -->
+                    <rect x="0" y="90" width="800" height="410" fill="url(#groundGrad)" />
+
+                    <!-- Depth Reference Markers -->
+                    <text x="15" y="110" fill="#64748b" font-size="9" font-family="JetBrains Mono">0m Surface</text>
+                    <line x1="10" y1="200" x2="50" y2="200" stroke="#334155" stroke-width="1" />
+                    <text x="15" y="200" fill="#64748b" font-size="9" font-family="JetBrains Mono">-100m</text>
+                    <line x1="10" y1="320" x2="50" y2="320" stroke="#334155" stroke-width="1" />
+                    <text x="15" y="320" fill="#64748b" font-size="9" font-family="JetBrains Mono">-250m</text>
+                    <line x1="10" y1="460" x2="50" y2="460" stroke="#334155" stroke-width="1" />
+                    <text x="15" y="460" fill="#64748b" font-size="9" font-family="JetBrains Mono">-400m</text>
+
+                    <!-- Vertical Main Skip Shaft (Shaft 03) -->
+                    <rect x="140" y="90" width="22" height="380" fill="#0b0f19" stroke="#475569" stroke-width="2" />
+                    <!-- Ladder / skip guides -->
+                    <line x1="151" y1="90" x2="151" y2="470" stroke="#334155" stroke-width="1" stroke-dasharray="4,4" />
+
+                    <!-- Inclined Drift / Haulage Road -->
+                    <line x1="620" y1="90" x2="380" y2="300" stroke="#475569" stroke-width="16" stroke-linecap="round" />
+                    <line x1="620" y1="90" x2="380" y2="300" stroke="#090d16" stroke-width="12" stroke-linecap="round" />
+                    <text x="510" y="180" fill="#94a3b8" font-size="9" font-family="Inter" transform="rotate(38 510 180)">INCLINE HAULAGE DRIFT</text>
+
+                    <!-- Working Coal Seam Layer XI (Dark Charcoal Bed) -->
+                    <rect x="140" y="420" width="630" height="40" fill="url(#coalSeam)" stroke="#27272a" stroke-width="1" />
+                    <text x="680" y="445" fill="#a1a1aa" font-size="10" font-family="Inter" font-weight="bold">COAL SEAM XI</text>
+
+                    <!-- Longwall Working Face A (Deep Seam) -->
+                    <rect x="162" y="422" width="260" height="36" fill="#090d16" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3" />
+                    <!-- Powered Hydraulic Roof Supports -->
+                    <path d="M 180,422 L 180,458 M 210,422 L 210,458 M 240,422 L 240,458 M 270,422 L 270,458 M 300,422 L 300,458 M 330,422 L 330,458" stroke="#64748b" stroke-width="4" />
+                    <text x="180" y="415" fill="#f59e0b" font-size="10" font-family="Inter" font-weight="bold">LONGWALL SHEARER WORKING FACE</text>
+
+                    <!-- Ventilation Airway Circuit (Return Air - Arrows) -->
+                    <path d="M 430,440 L 520,440 L 520,280 L 260,280 L 260,180 L 151,180" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6,4" />
+                    <text x="320" y="272" fill="#38bdf8" font-size="9" font-family="Inter">RETURN VENTILATION AIRWAY (CMR-153)</text>
+
+                    <!-- Sealed Goaf / Old Workings Area (Hazard Zone) -->
+                    <rect x="440" y="320" width="220" height="70" fill="#18181b" stroke="#7f1d1d" stroke-width="1.5" stroke-dasharray="4,4" />
+                    <text x="460" y="350" fill="#ef4444" font-size="9" font-family="Inter" font-weight="bold">SEALED GOAF AREA</text>
+                    <text x="460" y="365" fill="#fca5a5" font-size="8" font-family="JetBrains Mono">Graham's Ratio Monitoring Zone</text>
+
+                    <!-- Dynamic Sensor Nodes (Rendered from Zones) -->
+                    {% for z in zones %}
+                        {% if forloop.counter == 1 %}
+                            <!-- Node 1: Deep Longwall Face -->
+                            <g class="cursor-pointer group" onclick="selectZoneMap('{{ z.id }}', '{{ z.name }}', '{{ z.last_hazard_index }}', '{{ z.current_safety_status }}', '{{ z.depth_meters }}')">
+                                <circle cx="280" cy="438" r="14" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" opacity="0.3" class="animate-ping" />
+                                <circle cx="280" cy="438" r="10" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" stroke="#ffffff" stroke-width="2" />
+                                <text x="274" y="442" fill="#ffffff" font-size="10" font-family="JetBrains Mono" font-weight="bold">S1</text>
+                                <text x="250" y="468" fill="#ffffff" font-size="8" font-family="JetBrains Mono">{{ z.zone_code }}: {{ z.last_hazard_index|floatformat:1 }}%</text>
+                            </g>
+                        {% elif forloop.counter == 2 %}
+                            <!-- Node 2: Shaft Incline Face South -->
+                            <g class="cursor-pointer group" onclick="selectZoneMap('{{ z.id }}', '{{ z.name }}', '{{ z.last_hazard_index }}', '{{ z.current_safety_status }}', '{{ z.depth_meters }}')">
+                                <circle cx="430" cy="270" r="14" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" opacity="0.3" class="animate-ping" />
+                                <circle cx="430" cy="270" r="10" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" stroke="#ffffff" stroke-width="2" />
+                                <text x="424" y="274" fill="#ffffff" font-size="10" font-family="JetBrains Mono" font-weight="bold">S2</text>
+                                <text x="400" y="296" fill="#ffffff" font-size="8" font-family="JetBrains Mono">{{ z.zone_code }}: {{ z.last_hazard_index|floatformat:1 }}%</text>
+                            </g>
+                        {% elif forloop.counter == 3 %}
+                            <!-- Node 3: Return Airway District -->
+                            <g class="cursor-pointer group" onclick="selectZoneMap('{{ z.id }}', '{{ z.name }}', '{{ z.last_hazard_index }}', '{{ z.current_safety_status }}', '{{ z.depth_meters }}')">
+                                <circle cx="210" cy="280" r="14" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" opacity="0.3" class="animate-ping" />
+                                <circle cx="210" cy="280" r="10" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" stroke="#ffffff" stroke-width="2" />
+                                <text x="204" y="284" fill="#ffffff" font-size="10" font-family="JetBrains Mono" font-weight="bold">S3</text>
+                                <text x="180" y="304" fill="#ffffff" font-size="8" font-family="JetBrains Mono">{{ z.zone_code }}: {{ z.last_hazard_index|floatformat:1 }}%</text>
+                            </g>
+                        {% elif forloop.counter == 4 %}
+                            <!-- Node 4: Main Shaft Station -->
+                            <g class="cursor-pointer group" onclick="selectZoneMap('{{ z.id }}', '{{ z.name }}', '{{ z.last_hazard_index }}', '{{ z.current_safety_status }}', '{{ z.depth_meters }}')">
+                                <circle cx="151" cy="200" r="14" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" opacity="0.3" class="animate-ping" />
+                                <circle cx="151" cy="200" r="10" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" stroke="#ffffff" stroke-width="2" />
+                                <text x="145" y="204" fill="#ffffff" font-size="10" font-family="JetBrains Mono" font-weight="bold">S4</text>
+                                <text x="165" y="204" fill="#ffffff" font-size="8" font-family="JetBrains Mono">{{ z.zone_code }}</text>
+                            </g>
+                        {% else %}
+                            <!-- Surface / Plant Node -->
+                            <g class="cursor-pointer group" onclick="selectZoneMap('{{ z.id }}', '{{ z.name }}', '{{ z.last_hazard_index }}', '{{ z.current_safety_status }}', '{{ z.depth_meters }}')">
+                                <circle cx="680" cy="70" r="12" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" opacity="0.3" class="animate-ping" />
+                                <circle cx="680" cy="70" r="8" fill="{% if z.last_hazard_index >= 65 %}#ef4444{% elif z.last_hazard_index >= 35 %}#f59e0b{% else %}#10b981{% endif %}" stroke="#ffffff" stroke-width="2" />
+                                <text x="676" y="73" fill="#ffffff" font-size="9" font-family="JetBrains Mono" font-weight="bold">S5</text>
+                            </g>
+                        {% endif %}
+                    {% endfor %}
+                </svg>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-2 text-center">
+                <i class="fa-solid fa-hand-pointer text-amber-400 mr-1"></i> Click on any sensor node (S1 - S5) above to inspect live telemetry and statutory compliance parameters.
+            </p>
+        </div>
+
+        <!-- Selected Node Inspector Sidepanel (4 Cols) -->
+        <div class="lg:col-span-4 space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+                    Selected Sensor Node Telemetry
+                </h3>
+
+                <div class="mt-4 space-y-3">
+                    <div>
+                        <span class="text-[10px] text-slate-500 uppercase tracking-wider block font-sans">Working District</span>
+                        <h2 id="node_name" class="text-base font-extrabold text-white">{{ zones.0.name }}</h2>
+                        <span id="node_depth" class="text-xs text-slate-400">Depth: {{ zones.0.depth_meters }}m Below Surface</span>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-800/60 border border-slate-700">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-400">AI Hazard Index:</span>
+                            <span id="node_hazard" class="text-2xl font-extrabold font-mono text-white">
+                                {{ zones.0.last_hazard_index|floatformat:1 }}%
+                            </span>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">Safety Status:</span>
+                            <span id="node_status" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                                {% if zones.0.current_safety_status == 'NORMAL' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40
+                                {% else %}bg-amber-500/20 text-amber-400 border border-amber-500/40{% endif %}">
+                                {{ zones.0.get_current_safety_status_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <a id="node_inspect_btn" href="{% url 'telemetry_live' %}?zone={{ zones.0.id }}" class="w-full py-2.5 px-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs rounded-lg transition shadow flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-satellite-dish"></i>
+                            <span>Open Dedicated Telemetry Stream</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colliery Sensor Directory -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+                    District Telemetry Registry
+                </h4>
+                <div class="mt-3 space-y-2">
+                    {% for z in zones %}
+                    <div onclick="selectZoneMap('{{ z.id }}', '{{ z.name }}', '{{ z.last_hazard_index }}', '{{ z.current_safety_status }}', '{{ z.depth_meters }}')" class="p-2.5 rounded-lg bg-slate-800/40 hover:bg-slate-800 border border-slate-700/60 cursor-pointer transition flex items-center justify-between text-xs">
+                        <div>
+                            <span class="font-bold text-white block">{{ z.name }}</span>
+                            <span class="text-[10px] text-slate-400 font-mono">{{ z.zone_code }} &bull; {{ z.depth_meters }}m</span>
+                        </div>
+                        <span class="font-mono font-bold {% if z.last_hazard_index >= 65 %}text-red-400{% elif z.last_hazard_index >= 35 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                            {{ z.last_hazard_index|floatformat:1 }}%
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function selectZoneMap(id, name, hazard, status, depth) {
+        document.getElementById('node_name').innerText = name;
+        document.getElementById('node_depth').innerText = `Depth: ${parseFloat(depth).toFixed(0)}m Below Surface`;
+        document.getElementById('node_hazard').innerText = parseFloat(hazard).toFixed(1) + '%';
+        document.getElementById('node_status').innerText = status;
+        document.getElementById('node_inspect_btn').href = `/telemetry/?zone=${id}`;
+    }
+</script>
+{% endblock %}
+

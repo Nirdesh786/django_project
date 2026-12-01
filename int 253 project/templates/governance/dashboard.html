@@ -1,0 +1,486 @@
+{% extends 'base.html' %}
+
+{% block title %}Executive Mining Governance & Compliance Dashboard - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Mine Header & Selector -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider bg-slate-800 text-amber-400 border border-slate-700">
+                    {{ selected_mine.get_mine_type_display }}
+                </span>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">{{ selected_mine.name }}</h1>
+                <span class="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                    {{ selected_mine.code }}
+                </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+                <i class="fa-solid fa-location-dot text-slate-500 mr-1"></i> {{ selected_mine.location }}, {{ selected_mine.state }} &bull;
+                <i class="fa-solid fa-building text-slate-500 mr-1"></i> {{ selected_mine.subsidiary }} &bull;
+                <i class="fa-solid fa-certificate text-slate-500 mr-1"></i> License: {{ selected_mine.statutory_license_number }}
+            </p>
+        </div>
+
+        <!-- Mine Selector Form -->
+        <form method="GET" class="flex items-center space-x-2">
+            <label class="text-xs text-slate-400 font-medium">Select Mine:</label>
+            <select name="mine" onchange="this.form.submit()" class="bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 focus:ring-amber-500 focus:border-amber-500 outline-none">
+                {% for m in mines %}
+                    <option value="{{ m.id }}" {% if m.id == selected_mine.id %}selected{% endif %}>
+                        {{ m.name }} ({{ m.code }})
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <!-- Quick 1-Click Simulation Bar -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg">
+                <i class="fa-solid fa-play"></i>
+            </div>
+            <div>
+                <h4 class="text-sm font-bold text-white">1-Click Live AI Safety Demonstrator</h4>
+                <p class="text-xs text-slate-400">Click any scenario below to see how the AI system detects hazards and triggers safety alerts in real time:</p>
+            </div>
+        </div>
+        <form method="POST" action="{% url 'telemetry_live' %}" class="flex flex-wrap items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="target_zone_id" value="{{ target_zone.id }}">
+            <button type="submit" name="scenario" value="NORMAL" class="px-3 py-2 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-bold rounded-lg border border-emerald-700 transition flex items-center shadow">
+                <i class="fa-solid fa-circle-check mr-1.5 text-emerald-400"></i> Normal (Safe)
+            </button>
+            <button type="submit" name="scenario" value="METHANE_SURGE" class="px-3 py-2 bg-red-950/80 hover:bg-red-900 text-red-300 text-xs font-bold rounded-lg border border-red-700 transition flex items-center shadow">
+                <i class="fa-solid fa-triangle-exclamation mr-1.5 text-red-400"></i> Gas Leak (Methane)
+            </button>
+            <button type="submit" name="scenario" value="VENTILATION_FAILURE" class="px-3 py-2 bg-amber-950/80 hover:bg-amber-900 text-amber-300 text-xs font-bold rounded-lg border border-amber-700 transition flex items-center shadow">
+                <i class="fa-solid fa-fan mr-1.5 text-amber-400"></i> Fan Failure
+            </button>
+            <button type="submit" name="scenario" value="STRATA_ROOF_COLLAPSE" class="px-3 py-2 bg-purple-950/80 hover:bg-purple-900 text-purple-300 text-xs font-bold rounded-lg border border-purple-700 transition flex items-center shadow">
+                <i class="fa-solid fa-mountain mr-1.5 text-purple-400"></i> Roof Fall Risk
+            </button>
+            <button type="submit" name="scenario" value="SPONTANEOUS_FIRE" class="px-3 py-2 bg-orange-950/80 hover:bg-orange-900 text-orange-300 text-xs font-bold rounded-lg border border-orange-700 transition flex items-center shadow">
+                <i class="fa-solid fa-fire mr-1.5 text-orange-400"></i> Coal Seam Fire
+            </button>
+        </form>
+    </div>
+
+    <!-- Quick Action Launchpad -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <a href="{% url 'ai_predict' %}" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-purple-500/50 hover:bg-slate-850 transition flex items-center space-x-3 group shadow">
+            <div class="w-10 h-10 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+                <i class="fa-solid fa-brain"></i>
+            </div>
+            <div>
+                <span class="text-xs font-bold text-white block">AI Hazard Predictor &rarr;</span>
+                <span class="text-[11px] text-slate-400">Test gas, roof & fire risk sliders</span>
+            </div>
+        </a>
+
+        <a href="{% url 'ai_vision_inspection' %}" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-850 transition flex items-center space-x-3 group shadow">
+            <div class="w-10 h-10 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+                <i class="fa-solid fa-eye"></i>
+            </div>
+            <div>
+                <span class="text-xs font-bold text-white block">AI Camera PPE Inspector &rarr;</span>
+                <span class="text-[11px] text-slate-400">Detect helmets, vests & boots</span>
+            </div>
+        </a>
+
+        <a href="{% url 'statutory_audits' %}" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-850 transition flex items-center space-x-3 group shadow">
+            <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">
+                <i class="fa-solid fa-file-pdf"></i>
+            </div>
+            <div>
+                <span class="text-xs font-bold text-white block">Download DGMS Certificate &rarr;</span>
+                <span class="text-[11px] text-slate-400">Export official PDF safety audit</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- Governance KPI Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Card 1: Statutory Governance Score -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 relative overflow-hidden group hover:border-amber-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Overall Mine Safety Score</span>
+                <span class="text-xs px-2 py-0.5 rounded font-bold {% if governance.overall_score >= 85 %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40{% elif governance.overall_score >= 70 %}bg-blue-500/20 text-blue-400 border border-blue-500/40{% else %}bg-red-500/20 text-red-400 border border-red-500/40{% endif %}">
+                    {{ governance.grade }}
+                </span>
+            </div>
+            <div class="mt-3 flex items-baseline space-x-2">
+                <span class="text-3xl font-extrabold text-white tracking-tight">{{ governance.overall_score }}%</span>
+                <span class="text-xs text-slate-400">DGMS Standard</span>
+            </div>
+            <div class="w-full bg-slate-800 h-2 rounded-full mt-3 overflow-hidden">
+                <div class="h-full rounded-full {% if governance.overall_score >= 85 %}bg-emerald-500{% elif governance.overall_score >= 70 %}bg-blue-500{% else %}bg-red-500{% endif %}" style="width: {{ governance.overall_score }}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-2 flex justify-between">
+                <span>Telemetry: {{ governance.telemetry_safety_score }}%</span>
+                <span>ESG: {{ governance.esg_score }}%</span>
+            </p>
+        </div>
+
+        <!-- Card 2: Underground Personnel & Pits -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-amber-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Underground Shift Workers</span>
+                <i class="fa-solid fa-person-digging text-amber-400 text-lg"></i>
+            </div>
+            <div class="mt-3 flex items-baseline space-x-2">
+                <span class="text-3xl font-extrabold text-white tracking-tight">{{ selected_mine.underground_worker_count }}</span>
+                <span class="text-xs text-emerald-400 font-semibold">Miners on Active Shift</span>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-xs text-slate-400">
+                <span><i class="fa-solid fa-layer-group text-slate-500 mr-1"></i> {{ zones.count }} Working Districts</span>
+                <span class="text-emerald-400"><i class="fa-solid fa-check-double mr-1"></i> All Biometrics Valid</span>
+            </div>
+        </div>
+
+        <!-- Card 3: Non-Compliance Violations -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-amber-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Safety Issues & Violations</span>
+                <i class="fa-solid fa-triangle-exclamation text-red-400 text-lg"></i>
+            </div>
+            <div class="mt-3 flex items-baseline space-x-2">
+                <span class="text-3xl font-extrabold text-white tracking-tight">{{ governance.active_violations_count }}</span>
+                <span class="text-xs text-slate-400">Open Action Plans</span>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-xs">
+                <span class="text-red-400 font-semibold">{{ governance.critical_violations_count }} Stop-Work Mandates</span>
+                <a href="{% url 'compliance_violations' %}" class="text-amber-400 hover:underline">View Details &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Card 4: Environmental Clearance & ESG -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-amber-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Environmental Clearance</span>
+                <i class="fa-solid fa-leaf text-emerald-400 text-lg"></i>
+            </div>
+            <div class="mt-3 flex items-baseline space-x-2">
+                <span class="text-3xl font-extrabold text-white tracking-tight">97.2%</span>
+                <span class="text-xs text-emerald-400">Water Recycled</span>
+            </div>
+            <div class="mt-3 flex items-center justify-between text-xs text-slate-400">
+                <span>Effluent pH: 7.3 (Normal)</span>
+                <span class="text-emerald-400"><i class="fa-solid fa-tree mr-1"></i> +6,450 Trees Planted</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts & Real-Time Monitoring Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Multi-Gas AI Telemetry Chart (2 cols) -->
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-2">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block mr-2 animate-ping"></span>
+                        Autonomous Gas & Hazard Telemetry Stream
+                    </h3>
+                    <p class="text-xs text-slate-400">Target: {{ target_zone.name }} &bull; Continuous 24h AI Flammability & CO Tracking</p>
+                </div>
+                <div class="flex items-center space-x-3 text-xs">
+                    <span class="flex items-center text-red-400"><span class="w-2.5 h-2.5 rounded-full bg-red-400 mr-1.5"></span> CH4 Methane (%)</span>
+                    <span class="flex items-center text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 mr-1.5"></span> CO Carbon Monoxide (ppm)</span>
+                    <span class="flex items-center text-purple-400"><span class="w-2.5 h-2.5 rounded-full bg-purple-400 mr-1.5"></span> AI Hazard Index</span>
+                </div>
+            </div>
+            <div class="mt-4 h-72">
+                <canvas id="gasTelemetryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Real-Time Working Pits Status List (1 col) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <h3 class="text-sm font-bold text-white">Pit & Working Faces Safety</h3>
+                    <span class="text-xs text-slate-400">{{ zones.count }} Zones Monitored</span>
+                </div>
+                <div class="mt-3 space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    {% for z in zones %}
+                    <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700/60 flex items-center justify-between hover:bg-slate-800 transition">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-xs text-slate-200">{{ z.name }}</span>
+                                <span class="text-[10px] font-mono px-1 rounded bg-slate-700 text-slate-300">{{ z.zone_code }}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">
+                                Depth: {{ z.depth_meters }}m &bull; Fan: {{ z.ventilation_fan_rpm }} RPM
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
+                                {% if z.current_safety_status == 'NORMAL' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30
+                                {% elif z.current_safety_status == 'ADVISORY' %}bg-blue-500/20 text-blue-400 border border-blue-500/30
+                                {% elif z.current_safety_status == 'WARNING_ALERT' %}bg-amber-500/20 text-amber-400 border border-amber-500/30
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse{% endif %}">
+                                {{ z.get_current_safety_status_display }}
+                            </span>
+                            <div class="text-[11px] font-mono mt-1 text-slate-400">
+                                AI Risk: <span class="font-bold text-white">{{ z.last_hazard_index|floatformat:1 }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <a href="{% url 'telemetry_live' %}" class="mt-3 block text-center py-2 px-3 bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold rounded-lg border border-slate-700 transition">
+                Open Full Telemetry Grid &rarr;
+            </a>
+        </div>
+
+    </div>
+
+    <!-- Live Telemetry Sensor Grid -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+            <div>
+                <h3 class="text-sm font-bold text-white flex items-center">
+                    <i class="fa-solid fa-microchip text-amber-400 mr-2"></i>
+                    Latest Live Gas & Environmental Telemetry Matrix
+                </h3>
+                <p class="text-xs text-slate-400">Statutory threshold monitoring under DGMS Coal Mines Regulations 2017</p>
+            </div>
+            <a href="{% url 'telemetry_live' %}" class="text-xs text-amber-400 hover:underline">
+                View Full Live Stream <i class="fa-solid fa-arrow-right ml-1"></i>
+            </a>
+        </div>
+        <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[11px]">
+                    <tr>
+                        <th class="py-2.5 px-3">Working District</th>
+                        <th class="py-2.5 px-3">Timestamp</th>
+                        <th class="py-2.5 px-3">Methane (CH4 %) <span class="text-[9px] text-amber-400">&lt;0.75%</span></th>
+                        <th class="py-2.5 px-3">Carbon Monoxide (CO) <span class="text-[9px] text-amber-400">&lt;25 ppm</span></th>
+                        <th class="py-2.5 px-3">Oxygen (O2 %) <span class="text-[9px] text-amber-400">&gt;19.5%</span></th>
+                        <th class="py-2.5 px-3">Airflow (m/s)</th>
+                        <th class="py-2.5 px-3">Dust PM10</th>
+                        <th class="py-2.5 px-3">Roof Pressure</th>
+                        <th class="py-2.5 px-3">AI Hazard Score</th>
+                        <th class="py-2.5 px-3">DGMS Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                    {% for t in latest_telemetries %}
+                    <tr class="hover:bg-slate-800/50 transition font-mono">
+                        <td class="py-3 px-3 font-sans font-bold text-white">{{ t.pit_zone.name }}</td>
+                        <td class="py-3 px-3 text-slate-400">{{ t.timestamp|date:"H:i:s" }}</td>
+                        <td class="py-3 px-3 {% if t.methane_ch4 >= 1.25 %}text-red-400 font-bold bg-red-950/40{% elif t.methane_ch4 >= 0.75 %}text-amber-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ t.methane_ch4|floatformat:2 }}%
+                        </td>
+                        <td class="py-3 px-3 {% if t.carbon_monoxide_co >= 50 %}text-red-400 font-bold bg-red-950/40{% elif t.carbon_monoxide_co >= 25 %}text-amber-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ t.carbon_monoxide_co|floatformat:1 }} ppm
+                        </td>
+                        <td class="py-3 px-3 {% if t.oxygen_o2 < 19.0 %}text-red-400 font-bold bg-red-950/40{% elif t.oxygen_o2 < 19.5 %}text-amber-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ t.oxygen_o2|floatformat:1 }}%
+                        </td>
+                        <td class="py-3 px-3 {% if t.air_velocity_mps < 0.5 %}text-red-400 font-bold{% else %}text-slate-300{% endif %}">
+                            {{ t.air_velocity_mps|floatformat:2 }} m/s
+                        </td>
+                        <td class="py-3 px-3">{{ t.dust_pm10|floatformat:1 }} µg/m³</td>
+                        <td class="py-3 px-3">{{ t.hydraulic_roof_pressure_bar|floatformat:0 }} bar</td>
+                        <td class="py-3 px-3 font-bold {% if t.ai_hazard_score >= 80 %}text-red-400{% elif t.ai_hazard_score >= 50 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                            {{ t.ai_hazard_score|floatformat:1 }}%
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold font-sans uppercase
+                                {% if t.ai_hazard_level == 'SAFE' %}bg-emerald-500/10 text-emerald-400 border border-emerald-500/30
+                                {% elif t.ai_hazard_level == 'ELEVATED' %}bg-blue-500/10 text-blue-400 border border-blue-500/30
+                                {% elif t.ai_hazard_level == 'HIGH_RISK' %}bg-amber-500/10 text-amber-400 border border-amber-500/30
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse{% endif %}">
+                                {{ t.get_ai_hazard_level_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-6 text-slate-500">No telemetry readings recorded yet. Click 'Seed Demo Data' above.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Bottom Split: Recent Violations vs DGMS Audits -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Recent Violations Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-sm font-bold text-white flex items-center">
+                    <i class="fa-solid fa-file-circle-exclamation text-red-400 mr-2"></i>
+                    Active Statutory Violations & Action Plan
+                </h3>
+                <a href="{% url 'compliance_violations' %}" class="text-xs text-amber-400 hover:underline">View All &rarr;</a>
+            </div>
+            <div class="mt-3 space-y-3">
+                {% for v in recent_violations %}
+                <div class="p-3 rounded-lg bg-slate-800/50 border border-slate-700/60 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-xs font-bold text-amber-400">{{ v.violation_id }}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                            {% if v.severity == 'CRITICAL_STOP_WORK' %}bg-red-500/20 text-red-400 border border-red-500/40
+                            {% elif v.severity == 'HIGH' %}bg-amber-500/20 text-amber-400 border border-amber-500/40
+                            {% else %}bg-blue-500/20 text-blue-400 border border-blue-500/40{% endif %}">
+                            {{ v.get_severity_display }}
+                        </span>
+                    </div>
+                    <h4 class="text-xs font-bold text-white mt-1">{{ v.title }}</h4>
+                    <p class="text-[11px] text-slate-400 mt-1 line-clamp-1">{{ v.description }}</p>
+                    <div class="mt-2 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px] text-slate-400">
+                        <span><i class="fa-solid fa-gavel text-slate-500 mr-1"></i> {{ v.regulation.reg_code }}</span>
+                        <span class="text-slate-300 font-mono">Fine: ₹{{ v.fine_imposed|floatformat:0 }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-500 py-4 text-center">No active statutory violations recorded.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Statutory DGMS Audits -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                <h3 class="text-sm font-bold text-white flex items-center">
+                    <i class="fa-solid fa-clipboard-check text-emerald-400 mr-2"></i>
+                    Statutory DGMS Compliance Audits
+                </h3>
+                <a href="{% url 'statutory_audits' %}" class="text-xs text-amber-400 hover:underline">View All &rarr;</a>
+            </div>
+            <div class="mt-3 space-y-3">
+                {% for a in recent_audits %}
+                <div class="p-3 rounded-lg bg-slate-800/50 border border-slate-700/60 flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-mono text-xs font-bold text-white">{{ a.audit_id }}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase
+                                {% if 'GRADE_A' in a.grade_rating %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40
+                                {% elif 'GRADE_B' in a.grade_rating %}bg-blue-500/20 text-blue-400 border border-blue-500/40
+                                {% else %}bg-amber-500/20 text-amber-400 border border-amber-500/40{% endif %}">
+                                {{ a.grade_rating }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1 font-medium">{{ a.lead_auditor_name }}</p>
+                        <p class="text-[11px] text-slate-400">{{ a.get_auditing_agency_display }} &bull; {{ a.conducted_date|default:a.scheduled_date }}</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-base font-extrabold text-white font-mono">{{ a.overall_governance_score|floatformat:1 }}%</div>
+                        <a href="{% url 'download_audit_pdf' a.audit_id %}" class="mt-1.5 inline-flex items-center text-[10px] font-bold text-amber-400 hover:text-amber-300 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/30 transition">
+                            <i class="fa-solid fa-file-pdf mr-1"></i> Download PDF
+                        </a>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-xs text-slate-500 py-4 text-center">No statutory audits scheduled yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize Chart.js Multi-Gas Trend Chart
+    const ctx = document.getElementById('gasTelemetryChart').getContext('2d');
+    const labels = {{ chart_labels_json|safe }};
+    const ch4Data = {{ chart_ch4_json|safe }};
+    const coData = {{ chart_co_json|safe }};
+    const hazardData = {{ chart_hazard_json|safe }};
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Methane CH4 (%)',
+                    data: ch4Data,
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.35,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Carbon Monoxide CO (ppm)',
+                    data: coData,
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.35,
+                    yAxisID: 'y1'
+                },
+                {
+                    label: 'AI Hazard Score (0-100)',
+                    data: hazardData,
+                    borderColor: '#a855f7',
+                    borderDash: [4, 4],
+                    borderWidth: 2,
+                    tension: 0.35,
+                    yAxisID: 'y2'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } }
+                },
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'CH4 (%)', color: '#ef4444', font: { size: 10 } },
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#ef4444', font: { family: 'JetBrains Mono', size: 10 } },
+                    suggestedMin: 0.0,
+                    suggestedMax: 2.0
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'CO (ppm)', color: '#f59e0b', font: { size: 10 } },
+                    grid: { drawOnChartArea: false },
+                    ticks: { color: '#f59e0b', font: { family: 'JetBrains Mono', size: 10 } },
+                    suggestedMin: 0,
+                    suggestedMax: 100
+                },
+                y2: {
+                    type: 'linear',
+                    display: false,
+                    suggestedMin: 0,
+                    suggestedMax: 100
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+</script>
+{% endblock %}
+

@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Computer Vision PPE & Safety Inspection - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-eye"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">AI Computer Vision PPE & Safety Inspector</h1>
+                    <p class="text-xs text-slate-400">Autonomous worker safety gear detection & statutory compliance audit under DGMS CMR-2017 R-194.</p>
+                </div>
+            </div>
+        </div>
+        <div>
+            <span class="text-xs px-2.5 py-1 rounded bg-slate-800 text-cyan-400 font-mono border border-slate-700">
+                <i class="fa-solid fa-video mr-1"></i> Continuous Stream Vision v3.4
+            </span>
+        </div>
+    </div>
+
+    <!-- Main Grid: Upload / Trigger Left, Visual Inspection Right -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Controls (4 Cols) -->
+        <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg space-y-4">
+            <h3 class="text-sm font-bold text-white flex items-center pb-3 border-b border-slate-800">
+                <i class="fa-solid fa-camera text-amber-400 mr-2"></i>
+                Initiate Visual Safety Inspection
+            </h3>
+
+            <!-- One-Click Instant Camera Feed Trigger -->
+            <div class="p-4 rounded-xl bg-coal-800 border border-cyan-500/30 space-y-3">
+                <div class="flex items-center space-x-2 text-cyan-400 text-xs font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>Quick Demo Camera Feed</span>
+                </div>
+                <p class="text-xs text-slate-400">
+                    Immediately runs AI vision inference on a simulated live underground coal seam camera feed.
+                </p>
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="synthetic">
+                    <div class="mb-3">
+                        <label class="block text-xs text-slate-400 font-medium mb-1">Select Working Zone:</label>
+                        <select name="pit_zone" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                            {% for z in zones %}
+                                <option value="{{ z.id }}">{{ z.mine.code }} - {{ z.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 px-3 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-xs rounded-lg shadow-lg shadow-cyan-600/20 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Scan Simulated Underground CCTV</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Upload Custom Inspection Photo -->
+            <div class="p-4 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-3">
+                <div class="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-upload"></i>
+                    <span>Upload Mining Site Photo</span>
+                </div>
+                <p class="text-xs text-slate-400">
+                    Upload an inspection snapshot (JPEG/PNG) to verify helmet, high-vis vest, boots, and mask compliance.
+                </p>
+                <form method="POST" enctype="multipart/form-data" class="space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="upload">
+                    <div>
+                        <input type="file" name="image_file" accept="image/*" required class="block w-full text-xs text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-slate-700 file:text-slate-200 hover:file:bg-slate-600 cursor-pointer">
+                    </div>
+                    <div>
+                        <select name="pit_zone" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                            {% for z in zones %}
+                                <option value="{{ z.id }}">{{ z.mine.code }} - {{ z.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 px-3 bg-slate-700 hover:bg-slate-600 text-amber-300 font-bold text-xs rounded-lg border border-slate-600 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Upload & Run AI Vision Scan</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Mandatory PPE Checklist -->
+            <div class="p-3 rounded-lg bg-slate-800/40 border border-slate-700 text-xs text-slate-400 space-y-1.5">
+                <span class="font-bold text-slate-300 block text-[11px] uppercase tracking-wider">DGMS Statutory PPE Rules:</span>
+                <p><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i> Hard Hat / Safety Helmet (CMR 194)</p>
+                <p><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i> High-Visibility Fluorescent Vest</p>
+                <p><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i> Steel-Toed Mining Boots</p>
+                <p><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i> Dust Particulate Respirator Mask</p>
+            </div>
+        </div>
+
+        <!-- Visual Inspection Result (8 Cols) -->
+        <div class="lg:col-span-8 space-y-4">
+            {% if selected_inspection %}
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-800 gap-2">
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-mono text-xs font-bold text-amber-400">{{ selected_inspection.inspection_id }}</span>
+                            <span class="text-xs px-2 py-0.5 rounded font-bold uppercase
+                                {% if selected_inspection.compliance_passed %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40
+                                {% else %}bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse{% endif %}">
+                                {% if selected_inspection.compliance_passed %}ALL WORKERS COMPLIANT{% else %}{{ selected_inspection.violations_count }} VIOLATIONS DETECTED{% endif %}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">
+                            Zone: {{ selected_inspection.pit_zone.name }} &bull; Inspected at: {{ selected_inspection.inspected_at|date:"Y-m-d H:i:s" }}
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400">AI Confidence:</span>
+                        <span class="font-mono text-xs font-bold text-white">{{ selected_inspection.ai_confidence_pct }}%</span>
+                    </div>
+                </div>
+
+                <!-- Display Annotated Image -->
+                <div class="mt-4 rounded-xl overflow-hidden border border-slate-700 bg-black flex items-center justify-center">
+                    {% if selected_inspection.annotated_image %}
+                        <img src="{{ selected_inspection.annotated_image.url }}" alt="AI Annotated Mining Inspection" class="w-full h-auto object-contain max-h-[460px]">
+                    {% elif selected_inspection.input_image %}
+                        <img src="{{ selected_inspection.input_image.url }}" alt="Input Inspection Photo" class="w-full h-auto object-contain max-h-[460px]">
+                    {% else %}
+                        <div class="p-12 text-slate-500 text-xs">No inspection image available.</div>
+                    {% endif %}
+                </div>
+
+                <!-- Breakdown Scorecard -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 text-center font-mono text-xs">
+                    <div class="p-3 bg-slate-800/60 rounded-lg border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Workers</span>
+                        <span class="text-lg font-bold text-white">{{ selected_inspection.persons_detected }}</span>
+                    </div>
+                    <div class="p-3 bg-slate-800/60 rounded-lg border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Helmets</span>
+                        <span class="text-lg font-bold {% if selected_inspection.helmets_detected < selected_inspection.persons_detected %}text-red-400{% else %}text-emerald-400{% endif %}">
+                            {{ selected_inspection.helmets_detected }} / {{ selected_inspection.persons_detected }}
+                        </span>
+                    </div>
+                    <div class="p-3 bg-slate-800/60 rounded-lg border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Safety Vests</span>
+                        <span class="text-lg font-bold {% if selected_inspection.vests_detected < selected_inspection.persons_detected %}text-red-400{% else %}text-emerald-400{% endif %}">
+                            {{ selected_inspection.vests_detected }} / {{ selected_inspection.persons_detected }}
+                        </span>
+                    </div>
+                    <div class="p-3 bg-slate-800/60 rounded-lg border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Boots</span>
+                        <span class="text-lg font-bold text-emerald-400">
+                            {{ selected_inspection.boots_detected }} / {{ selected_inspection.persons_detected }}
+                        </span>
+                    </div>
+                    <div class="p-3 bg-slate-800/60 rounded-lg border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Dust Masks</span>
+                        <span class="text-lg font-bold text-white">
+                            {{ selected_inspection.masks_detected }} / {{ selected_inspection.persons_detected }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Statutory Violation Notice if Failed -->
+                {% if not selected_inspection.compliance_passed %}
+                <div class="mt-4 p-3 rounded-lg bg-red-950/40 border border-red-800/50 flex items-start space-x-3 text-xs text-red-200">
+                    <i class="fa-solid fa-triangle-exclamation text-red-400 text-base mt-0.5"></i>
+                    <div>
+                        <span class="font-bold text-red-300">Statutory Violation Ticket Auto-Generated!</span>
+                        <p class="text-[11px] text-slate-400 mt-0.5">
+                            Ticket logged under DGMS CMR-2017 R-194. Colliery Safety Officer must issue mandatory safety gear and enforce lamp room check-in within 24 hours.
+                        </p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-12 text-center shadow-lg">
+                <i class="fa-solid fa-camera-viewfinder text-4xl text-slate-600 mb-3"></i>
+                <h3 class="text-sm font-bold text-white">No Visual Inspections Run Yet</h3>
+                <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+                    Click "Scan Simulated Underground CCTV" on the left to immediately run real-time AI object detection on worker safety gear.
+                </p>
+            </div>
+            {% endif %}
+
+            <!-- Recent Inspections Gallery -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+                    Recent AI Inspection Audit Log
+                </h3>
+                <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {% for ins in inspections %}
+                    <div class="p-3 rounded-lg bg-slate-800/50 border border-slate-700/60 flex items-center justify-between">
+                        <div>
+                            <span class="font-mono text-xs font-bold text-white">{{ ins.inspection_id }}</span>
+                            <p class="text-[11px] text-slate-400">{{ ins.pit_zone.name|truncatechars:20 }}</p>
+                            <span class="text-[10px] text-slate-500">{{ ins.inspected_at|date:"H:i:s" }}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                                {% if ins.compliance_passed %}bg-emerald-500/20 text-emerald-400
+                                {% else %}bg-red-500/20 text-red-400{% endif %}">
+                                {% if ins.compliance_passed %}PASS{% else %}FAIL{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-xs text-slate-500 col-span-3 text-center py-4">No historical inspections recorded.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+

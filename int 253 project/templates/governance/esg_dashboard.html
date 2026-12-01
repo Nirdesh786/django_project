@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}ESG Environmental Governance & Ecological Mining - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-seedling"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">ESG Environmental Governance & Sustainable Mining</h1>
+                    <p class="text-xs text-slate-400">CPCB/MoEFCC environmental clearance compliance, mine water recycling, carbon intensity & afforestation.</p>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2 text-xs">
+            <span class="px-2.5 py-1 rounded bg-emerald-950/80 text-emerald-300 font-mono border border-emerald-800 font-bold">
+                CPCB Standard Compliant
+            </span>
+        </div>
+    </div>
+
+    <!-- 4 ESG Pillar Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Card 1: Water Recycling -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-emerald-500/40 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs">
+                <span class="font-bold uppercase tracking-wider">Effluent Treatment Plant (ETP)</span>
+                <i class="fa-solid fa-droplet text-cyan-400"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold text-emerald-400 font-mono">
+                {{ primary_log.water_treated_pct|default:"97.2" }}%
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                <span>Discharge pH: <b class="text-white">{{ primary_log.discharge_water_ph|default:"7.3" }}</b></span>
+                <span class="text-emerald-400"><i class="fa-solid fa-check mr-1"></i> Standard 6.5-8.5</span>
+            </div>
+        </div>
+
+        <!-- Card 2: Afforestation & Plantation -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-emerald-500/40 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs">
+                <span class="font-bold uppercase tracking-wider">Ecological Plantation</span>
+                <i class="fa-solid fa-tree text-emerald-400"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold text-white font-mono">
+                +{{ primary_log.plantation_saplings_planted|default:"6,450" }}
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                <span>Target: {{ primary_log.plantation_saplings_target|default:"6,000" }}</span>
+                <span class="text-emerald-400 font-bold">107.5% Achieved</span>
+            </div>
+        </div>
+
+        <!-- Card 3: Overburden Dump Reclamation -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-emerald-500/40 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs">
+                <span class="font-bold uppercase tracking-wider">OB Dump Land Reclamation</span>
+                <i class="fa-solid fa-mountain-sun text-yellow-400"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold text-white font-mono">
+                {{ primary_log.overburden_reclaimed_hectares|default:"22.0" }} ha
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                <span>Bio-Reclamation Rate:</span>
+                <span class="text-emerald-400 font-bold">{{ primary_log.reclamation_compliance_pct|default:"94.5" }}%</span>
+            </div>
+        </div>
+
+        <!-- Card 4: Clean Renewable Energy -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 group hover:border-emerald-500/40 transition">
+            <div class="flex items-center justify-between text-slate-400 text-xs">
+                <span class="font-bold uppercase tracking-wider">Clean Energy Solar Share</span>
+                <i class="fa-solid fa-solar-panel text-amber-400"></i>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold text-amber-400 font-mono">
+                {{ primary_log.renewable_solar_mwh|default:"380" }} MWh
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                <span>Total Grid: {{ primary_log.power_grid_mwh|default:"1,620" }} MWh</span>
+                <span class="text-amber-400">19% Solar Mix</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Detailed Ecological Compliance Matrix -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+            CPCB Environmental Statutory Clearance Norms & Audit Log
+        </h3>
+        <div class="mt-4 overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-800/80 text-slate-400 uppercase font-mono text-[11px]">
+                    <tr>
+                        <th class="py-2.5 px-3">Colliery</th>
+                        <th class="py-2.5 px-3">Reporting Period</th>
+                        <th class="py-2.5 px-3">Coal Extracted (T)</th>
+                        <th class="py-2.5 px-3">Water Treated (%)</th>
+                        <th class="py-2.5 px-3">Effluent pH <span class="text-[9px] text-amber-400">(6.5-8.5)</span></th>
+                        <th class="py-2.5 px-3">Ambient PM10 <span class="text-[9px] text-amber-400">(&lt;100 µg/m³)</span></th>
+                        <th class="py-2.5 px-3">Saplings Planted</th>
+                        <th class="py-2.5 px-3">Reclamation %</th>
+                        <th class="py-2.5 px-3">Statutory Clearance</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 font-mono">
+                    {% for l in esg_logs %}
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-3 font-sans font-bold text-white">{{ l.mine.name }}</td>
+                        <td class="py-3 px-3 text-slate-400">{{ l.report_period }}</td>
+                        <td class="py-3 px-3">{{ l.total_coal_mined_tonnes|floatformat:0 }} MT</td>
+                        <td class="py-3 px-3 text-emerald-400 font-bold">{{ l.water_treated_pct|floatformat:1 }}%</td>
+                        <td class="py-3 px-3">{{ l.discharge_water_ph|floatformat:2 }}</td>
+                        <td class="py-3 px-3 {% if l.ambient_pm10_average > 100 %}text-red-400 font-bold{% else %}text-emerald-400{% endif %}">
+                            {{ l.ambient_pm10_average|floatformat:1 }} µg/m³
+                        </td>
+                        <td class="py-3 px-3 text-emerald-400">+{{ l.plantation_saplings_planted }}</td>
+                        <td class="py-3 px-3">{{ l.reclamation_compliance_pct|floatformat:1 }}%</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold font-sans uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                                FULL COMPLIANCE
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-6 text-slate-500">No ESG logs recorded.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+

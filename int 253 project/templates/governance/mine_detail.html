@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ mine.name }} - Colliery Profile & Compliance Dossier{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Mine Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider bg-slate-800 text-amber-400 border border-slate-700">
+                    {{ mine.get_mine_type_display }}
+                </span>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">{{ mine.name }}</h1>
+                <span class="text-xs px-2 py-0.5 rounded-full font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                    {{ mine.code }}
+                </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+                <i class="fa-solid fa-location-dot text-slate-500 mr-1"></i> {{ mine.location }}, {{ mine.state }} &bull;
+                <i class="fa-solid fa-building text-slate-500 mr-1"></i> {{ mine.subsidiary }} &bull;
+                <i class="fa-solid fa-shield-halved text-slate-500 mr-1"></i> DGMS Zone: {{ mine.dgms_zone }}
+            </p>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <span class="text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+                License: <b class="text-amber-400">{{ mine.statutory_license_number }}</b>
+            </span>
+        </div>
+    </div>
+
+    <!-- 4 Colliery Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Statutory Governance</span>
+            <div class="mt-2 text-3xl font-extrabold text-white font-mono">{{ governance.overall_score }}%</div>
+            <p class="text-[11px] text-emerald-400 mt-1">{{ governance.rating_text }}</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Approved Depth Limit</span>
+            <div class="mt-2 text-3xl font-extrabold text-white font-mono">{{ mine.approved_depth_meters }}m</div>
+            <p class="text-[11px] text-slate-400 mt-1">Total Lease: {{ mine.total_area_hectares }} Hectares</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Annual Coal Target</span>
+            <div class="mt-2 text-3xl font-extrabold text-amber-400 font-mono">{{ mine.annual_target_tonnes|floatformat:0 }} MT</div>
+            <p class="text-[11px] text-slate-400 mt-1">Extraction: {{ mine.actual_production_tonnes|floatformat:0 }} MT</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Underground Miners</span>
+            <div class="mt-2 text-3xl font-extrabold text-emerald-400 font-mono">{{ workers_ug.count }}</div>
+            <p class="text-[11px] text-slate-400 mt-1">Live active biometric shift</p>
+        </div>
+    </div>
+
+    <!-- Pits & Working Districts Section -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 pb-3 border-b border-slate-800">
+            Working Districts, Shafts & Seams ({{ zones.count }})
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+            {% for z in zones %}
+            <div class="p-4 rounded-xl bg-slate-800/60 border border-slate-700 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-white">{{ z.name }}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">{{ z.zone_code }}</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">{{ z.get_zone_category_display }} &bull; Depth: {{ z.depth_meters }}m</p>
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-300">
+                        <span>Fan: <b class="font-mono text-white">{{ z.ventilation_fan_rpm }}</b> RPM</span>
+                        <span>Capacity: <b class="font-mono text-white">{{ z.max_worker_capacity }}</b></span>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700 flex items-center justify-between">
+                    <span class="text-xs text-slate-400">AI Risk Index: <b class="text-white font-mono">{{ z.last_hazard_index|floatformat:1 }}%</b></span>
+                    <a href="{% url 'telemetry_live' %}?zone={{ z.id }}" class="text-xs text-amber-400 hover:underline font-bold">
+                        Inspect Telemetry &rarr;
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+

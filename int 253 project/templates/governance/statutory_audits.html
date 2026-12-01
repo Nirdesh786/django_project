@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Statutory DGMS & Environmental Safety Audits - MineGuard AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+        <div>
+            <div class="flex items-center space-x-3">
+                <span class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center font-bold text-lg">
+                    <i class="fa-solid fa-file-contract"></i>
+                </span>
+                <div>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">Statutory DGMS Audits & Official Certification</h1>
+                    <p class="text-xs text-slate-400">Formal regulatory audits, governance scorecards, and downloadable DGMS statutory compliance certificates.</p>
+                </div>
+            </div>
+        </div>
+        <button onclick="document.getElementById('scheduleAuditModal').classList.remove('hidden')" class="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs rounded-lg transition shadow flex items-center space-x-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>Log / Schedule Statutory Audit</span>
+        </button>
+    </div>
+
+    <!-- Audits Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for a in audits %}
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col justify-between hover:border-amber-500/40 transition">
+            <div>
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <span class="font-mono text-xs font-bold text-amber-400">{{ a.audit_id }}</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                        {% if 'GRADE_A' in a.grade_rating %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/40
+                        {% elif 'GRADE_B' in a.grade_rating %}bg-blue-500/20 text-blue-400 border border-blue-500/40
+                        {% elif 'GRADE_C' in a.grade_rating %}bg-amber-500/20 text-amber-400 border border-amber-500/40
+                        {% else %}bg-red-500/20 text-red-400 border border-red-500/40{% endif %}">
+                        {{ a.grade_rating }}
+                    </span>
+                </div>
+
+                <div class="mt-4">
+                    <h3 class="text-sm font-extrabold text-white">{{ a.mine.name }}</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">{{ a.get_auditing_agency_display }}</p>
+                </div>
+
+                <!-- Scores Breakdown -->
+                <div class="grid grid-cols-3 gap-2 mt-4 text-center font-mono text-xs">
+                    <div class="p-2 bg-slate-800/60 rounded border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Safety</span>
+                        <span class="font-bold text-white">{{ a.safety_compliance_score|floatformat:1 }}%</span>
+                    </div>
+                    <div class="p-2 bg-slate-800/60 rounded border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Eco/CPCB</span>
+                        <span class="font-bold text-white">{{ a.environmental_compliance_score|floatformat:1 }}%</span>
+                    </div>
+                    <div class="p-2 bg-slate-800/60 rounded border border-slate-700">
+                        <span class="text-[10px] text-slate-500 block uppercase font-sans">Overall</span>
+                        <span class="font-bold text-amber-400">{{ a.overall_governance_score|floatformat:1 }}%</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 text-xs text-slate-400 space-y-1.5">
+                    <p><i class="fa-solid fa-user-tie text-slate-500 mr-1.5"></i> Lead Auditor: <span class="text-slate-300 font-semibold">{{ a.lead_auditor_name }}</span></p>
+                    <p><i class="fa-solid fa-id-badge text-slate-500 mr-1.5"></i> Post: <span class="text-slate-300">{{ a.auditor_designation }}</span></p>
+                    <p><i class="fa-solid fa-calendar-check text-slate-500 mr-1.5"></i> Conducted: <span class="text-slate-300">{{ a.conducted_date|default:a.scheduled_date }}</span></p>
+                </div>
+
+                {% if a.executive_summary %}
+                <p class="text-[11px] text-slate-500 mt-3 p-2.5 rounded bg-slate-800/40 border border-slate-800 line-clamp-2">
+                    {{ a.executive_summary }}
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- Download PDF Button -->
+            <div class="mt-5 pt-3 border-t border-slate-800">
+                <a href="{% url 'download_audit_pdf' a.audit_id %}" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-amber-400 hover:text-white text-xs font-bold rounded-lg border border-slate-700 transition flex items-center justify-center space-x-2 shadow">
+                    <i class="fa-solid fa-file-pdf text-red-400"></i>
+                    <span>Download DGMS Statutory Certificate (PDF)</span>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-3 text-center py-12 text-slate-500">
+            No statutory audits recorded yet.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<!-- Schedule Audit Modal -->
+<div id="scheduleAuditModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h3 class="text-base font-extrabold text-white flex items-center">
+                <i class="fa-solid fa-file-signature text-amber-400 mr-2"></i>
+                Schedule DGMS Statutory Audit
+            </h3>
+            <button onclick="document.getElementById('scheduleAuditModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form method="POST" class="mt-4 space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Mine Site:</label>
+                <select name="mine_id" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                    {% for m in mines %}
+                        <option value="{{ m.id }}">{{ m.name }} ({{ m.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Statutory Auditing Agency:</label>
+                <select name="agency" class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                    <option value="DGMS_DIRECTORATE">Directorate General of Mines Safety (DGMS)</option>
+                    <option value="CPCB_POLLUTION_BOARD">Central Pollution Control Board (CPCB)</option>
+                    <option value="INTERNAL_STATUTORY_COMMITTEE">Joint Safety Committee / Internal Audit</option>
+                    <option value="THIRD_PARTY_SAFETY_AUDIT">Accredited Third-Party Safety Council</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Lead Statutory Auditor:</label>
+                    <input type="text" name="auditor_name" value="Dr. S. K. Mukherjee" required class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 mb-1">Designation:</label>
+                    <input type="text" name="designation" value="Deputy Director of Mines Safety" required class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Scheduled Audit Date:</label>
+                <input type="date" name="scheduled_date" required class="w-full bg-slate-800 border border-slate-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button type="button" onclick="document.getElementById('scheduleAuditModal').classList.add('hidden')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg transition">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-lg transition shadow">
+                    Register Audit Record
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
